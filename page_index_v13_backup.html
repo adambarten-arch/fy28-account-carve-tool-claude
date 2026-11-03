@@ -1,0 +1,657 @@
+<meta name="dash-one-writer">
+<style>
+  #dash-root { --dash-gutter: clamp(12px, 3vw, 28px); }
+  .cv { max-width: 1280px; margin-inline: auto; display: flex; flex-direction: column; gap: var(--cds-gap-lg); font-family: var(--font-anthropic-sans); }
+  .cv h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+  .cv h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; }
+  .cv p { margin: 0; }
+  .cv .note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .cv .lede { font-size: var(--cds-font-size-body); max-width: 70ch; }
+  .cv .lede b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .cv .card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-md); min-width: 0; }
+  .cv .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); gap: var(--cds-gap-md); }
+  .cv .scroll { overflow: auto; max-height: 28rem; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); }
+  .cv .scroll.short { max-height: 22rem; }
+  .cv table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+  .cv th, .cv td { padding: 5px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--color-border-line); }
+  .cv th:first-child, .cv td:first-child { text-align: left; }
+  .cv th { position: sticky; top: 0; background: var(--color-panel); color: var(--color-fg-muted); font-weight: 500; cursor: pointer; z-index: 1; }
+  .cv th[aria-sort="ascending"]::after { content: " \25B2"; font-size: 9px; }
+  .cv th[aria-sort="descending"]::after { content: " \25BC"; font-size: 9px; }
+  .cv td.tx, .cv th.tx { text-align: left; }
+  .cv tbody tr[data-key] { cursor: pointer; }
+  .cv tbody tr[data-key]:hover { background: color-mix(in srgb, var(--color-fg) 6%, transparent); }
+  .cv tbody tr.sel { background: color-mix(in srgb, var(--color-fg) 10%, transparent); }
+  .cv .controls { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; }
+  .cv select, .cv button.seg { font: inherit; font-size: var(--cds-font-size-caption); padding: 4px 10px; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: var(--color-bg); color: var(--color-fg); }
+  .cv button.seg { cursor: pointer; }
+  .cv button.seg.on { background: var(--color-fg); color: var(--color-bg); }
+  .cv .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--cds-gap-sm); }
+  .cv .step { border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .cv .step .lab { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .cv .step .val { font-family: var(--font-anthropic-serif); font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; }
+  .cv .step .sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .cv .flaglist { display: flex; flex-direction: column; gap: 6px; }
+  .cv .flag { display: flex; gap: 8px; align-items: baseline; font-size: var(--cds-font-size-caption); }
+  .cv .flag .pill { flex: none; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--color-border-line); color: var(--color-warn); }
+  .cv .flag.data .pill { color: var(--color-fg-muted); }
+  .cv .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .cv .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .cv .chart { position: relative; min-height: 12rem; }
+  .cv .tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); border-radius: var(--cds-radius); box-shadow: var(--cds-shadow-popover); padding: var(--cds-pad-xs) var(--cds-pad-sm); font-size: var(--cds-font-size-caption); white-space: nowrap; z-index: 5; }
+  .cv .chart svg text { fill: var(--color-fg-muted); font-size: 10px; font-family: var(--font-anthropic-sans); }
+  .cv .chart svg text.bk { fill: var(--color-fg); }
+  .cv .bad { color: var(--color-bad); }
+  .cv .ok { color: var(--color-ok); }
+  [data-dash-source-state=empty] { color: transparent; }
+  [data-dash-source-state=refreshing] { opacity: .5; transition: opacity var(--cds-dur-slow); }
+</style>
+<div class="cv">
+  <header id="top">
+    <h1 id="run-title" data-draw="run-title" data-source="runs">FY28 carve</h1>
+    <p class="note" id="run-facts" data-draw="run-facts" data-source="runs">—</p>
+    <div class="controls">
+      <label class="note">Segment <select id="seg-pick" aria-label="Segment" data-draw="seg-pick" data-source="runs"></select></label>
+      <label class="note">Iteration <select id="iter-pick" aria-label="Iteration" data-draw="iter-pick" data-source="runs"></select></label>
+      <button class="seg on" id="tab-carve-btn" type="button">Carve design</button>
+      <button class="seg" id="tab-audit-btn" type="button">Fullcast audit</button>
+    </div>
+  </header>
+  <div id="tab-carve" class="cv" style="gap:var(--cds-gap-lg)">
+
+  <p class="lede"><b data-draw="t-pop" data-source="totals" data-field="populated">—</b> populated books, <b data-draw="t-below" data-source="totals" data-field="below_60">—</b> below 60% retained, <b data-draw="t-flag" data-source="totals" data-field="flagged">—</b> with at least one flag. Of <b data-draw="t-hier" data-source="totals" data-field="hierarchies">—</b> hierarchies, <b data-draw="t-forced" data-source="totals" data-field="forced">—</b> are forced out, <b data-draw="t-hard" data-source="totals" data-field="hard">—</b> are hard locked and <b data-draw="t-soft" data-source="totals" data-field="soft">—</b> are soft locked. Retained is <b data-draw="t-ret" data-source="totals" data-field="retained_pct">—</b> before Fullcast balances; the other hierarchies are left for Fullcast to place.</p>
+
+  <section id="books" class="card">
+    <div>
+      <h2>Every book, in process order</h2>
+      <p class="note">Forced moves out, hard locks, soft locks placed, then retained share and BEAR against the region target (band is plus or minus 5%). Click a column to sort, click a row to open the book below. Full detail is in the workbook.</p>
+    </div>
+    <div class="scroll">
+      <table id="books-table" data-source="books" data-row-key="rk_id">
+        <thead><tr>
+          <th data-field="book" class="tx">Book</th>
+          <th data-field="region" class="tx">Region</th>
+          <th data-field="fy27_hierarchies">Hierarchies</th>
+          <th data-field="forced_pct">Forced out</th>
+          <th data-field="hard_total">Hard locks</th>
+          <th data-field="soft_placed">Soft locks</th>
+          <th data-field="retained_pct">Retained</th>
+          <th data-field="bear_after_forced_vs_target">BEAR after forced vs target</th>
+          <th data-field="retained_bear_vs_target">Retained BEAR vs target</th>
+          <th data-field="bear_gap_for_fullcast">BEAR gap for Fullcast</th>
+          <th data-field="retained_customers">Retained customers</th>
+          <th data-field="flag_count">Flags</th>
+        </tr></thead>
+        <tbody data-draw="books-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <section id="bear-card" class="card">
+      <div>
+        <h2>Retained BEAR against the region target</h2>
+        <p class="note">Bars: BEAR kept by hard and soft locks, as a share of the book's region target. Dots: BEAR after forced moves, before any soft lock. Shaded: the 5% band. Fullcast fills the gap from the unlocked hierarchies.</p>
+      </div>
+      <div class="legend"><span><i style="background:var(--cds-chart-muted)"></i>Retained after locks</span><span><i style="background:var(--color-fg)"></i>After forced moves</span></div>
+      <div class="chart dash-skeleton" id="bear-chart" data-draw="bear-chart" data-source="books"></div>
+    </section>
+    <section id="path-card" class="card">
+      <div>
+        <h2>Where each book's hierarchies go</h2>
+        <p class="note">Share of each book's FY27 hierarchies by outcome. The line marks 60% retained (hard plus soft locks), so max disruption is 40% at most, except the six Quebec books: Quebec accounts are not soft-locked, so those books retain less than 60% and Fullcast handles the rest.</p>
+      </div>
+      <div class="legend"><span><i data-draw="lg1"></i>Hard lock</span><span><i data-draw="lg2"></i>Soft lock</span><span><i data-draw="lg3"></i>Unlocked, Fullcast decides</span><span><i data-draw="lg4"></i>Forced out</span></div>
+      <div class="chart dash-skeleton" id="path-chart" data-draw="path-chart" data-source="books"></div>
+    </section>
+  </div>
+
+  <section id="detail" class="card">
+    <div class="controls">
+      <h2>One book</h2>
+      <select id="book-pick" aria-label="Book" data-draw="book-select" data-source="books"></select>
+    </div>
+    <div class="steps" id="book-steps" data-draw="book-steps" data-source="books"></div>
+    <p class="note" id="book-bear" data-draw="book-bear" data-source="books">—</p>
+    <div class="flaglist" id="book-flags" data-draw="book-flags" data-source="books"></div>
+  </section>
+
+  <section id="hier" class="card">
+    <div>
+      <h2>Hierarchy path for this book</h2>
+      <p class="note">One row per ultimate parent, biggest BEAR first. Each column is one step: forced move, hard lock, release, soft lock, final outcome.</p>
+    </div>
+    <div class="controls">
+      <select id="hier-filter" aria-label="Outcome filter">
+        <option value="">All outcomes</option>
+        <option value="Hard lock: GT">Hard lock: GT</option>
+        <option value="Hard lock: FP">Hard lock: FP</option>
+        <option value="Soft lock">Soft lock</option>
+        <option value="Forced move">Forced move (any)</option>
+        <option value="Unlocked">Unlocked, Fullcast decides</option>
+        <option value="Released">Released (over BEAR band)</option>
+      </select>
+      <span class="note" id="hier-count" data-draw="hier-count" data-source="hierarchies">—</span>
+    </div>
+    <div class="scroll">
+      <table id="hier-table" data-source="hierarchies" data-row-key="rk_id">
+        <thead><tr>
+          <th data-field="hierarchy_id" class="tx">Hierarchy</th>
+          <th data-field="accounts">Accounts</th>
+          <th data-field="bear">BEAR</th>
+          <th data-field="customer" class="tx">Customer</th>
+          <th data-field="step3_forced" class="tx">Forced move</th>
+          <th data-field="step4_hard_lock" class="tx">Hard lock</th>
+          <th data-field="step5_release" class="tx">Release</th>
+          <th data-field="step7_soft_lock" class="tx">Soft lock</th>
+          <th data-field="final_outcome" class="tx">Final outcome</th>
+        </tr></thead>
+        <tbody data-draw="hier-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="mixed" class="card">
+    <div>
+      <h2>Flagged: mixed hierarchies (open item)</h2>
+      <p class="note">A non-Quebec parent with a Quebec child. They follow the parent and count in full; this is kept simple for now and flagged for review. Across all books, biggest BEAR first.</p>
+    </div>
+    <div class="scroll">
+      <table id="mixed-table" data-source="mixed" data-row-key="rk_id">
+        <thead><tr>
+          <th data-field="hierarchy_id" class="tx">Hierarchy</th>
+          <th data-field="book" class="tx">FY27 book</th>
+          <th data-field="accounts">Accounts</th>
+          <th data-field="bear_total">BEAR</th>
+          <th data-field="final_outcome" class="tx">Final outcome</th>
+          <th data-field="final_book_if_locked" class="tx">Locked to</th>
+        </tr></thead>
+        <tbody data-draw="mixed-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="accts" class="card">
+    <div>
+      <h2>Accounts in this book, before and after locks</h2>
+      <p class="note">Before: accounts in the book in FY27. After: accounts locked into the book (they stay, or join their parent's book). Unlocked and forced accounts have no book after locks; Fullcast places them.</p>
+    </div>
+    <div class="controls">
+      <button class="seg on" id="view-before" type="button">Before (FY27 book)</button>
+      <button class="seg" id="view-after" type="button">After locks</button>
+      <span class="note" id="acct-count" data-draw="acct-count" data-source="accounts">—</span>
+    </div>
+    <div class="scroll">
+      <table id="acct-table" data-source="accounts" data-row-key="rk_id">
+        <thead><tr>
+          <th data-field="account_id" class="tx">Account</th>
+          <th data-field="role" class="tx">Role</th>
+          <th data-field="customer" class="tx">Customer</th>
+          <th data-field="account_bear">BEAR</th>
+          <th data-field="billing_state" class="tx">State</th>
+          <th data-field="hierarchy_outcome" class="tx">Hierarchy outcome</th>
+          <th data-field="account_outcome" class="tx">Account outcome</th>
+          <th data-field="fy27_book" class="tx">FY27 book</th>
+          <th data-field="book_after_locks" class="tx">Book after locks</th>
+        </tr></thead>
+        <tbody data-draw="acct-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <p class="note" id="seg-note-mm_ca" data-draw="seg-note">BEAR and customer counts in the balance leave out hierarchies whose ultimate parent is in Quebec (all their BEAR), unless they are hard-locked in a non-Quebec book; hierarchies follow the parent. BEAR target per book is the region's in-scope balance BEAR plus 165 incoming FY28 Mid-Market Canada accounts from outside these books (region from account geography), divided by all of its books (East 20, West 15), including the six new empty books (CA 2023 to 2027, QC 2007). No account can be locked to a new book; it is filled when Fullcast moves in unlocked accounts from other books in its region. Where unlocked hierarchies land is decided by Fullcast; final BEAR and customer counts per book come from the post-balance check.</p>
+  </div>
+  <div id="tab-audit" class="cv" style="gap:var(--cds-gap-lg)" hidden>
+    <p class="lede" id="aud-lede" data-draw="aud-lede" data-source="audit_books">—</p>
+    <section id="aud-chart-card" class="card">
+      <div>
+        <h2>BEAR per book in Fullcast against the region target</h2>
+        <p class="note">Bars: BEAR in Fullcast for each book node, as a share of the region target (dashed line: the target; shaded: the band). East books are measured with the older Bear Hierarchy Aggregate metric, West and Quebec with FY28 Bear Hierarchy Agg. Fullcast has not balanced East yet, so East reads low.</p>
+      </div>
+      <div class="chart dash-skeleton" id="aud-chart" data-draw="aud-chart" data-source="audit_books"></div>
+    </section>
+    <section id="aud-table-card" class="card">
+      <div>
+        <h2>Locked in the file against accounts in Fullcast</h2>
+        <p class="note">Accounts per book node in the proposed (uncommitted) plan. A book matches when Fullcast holds exactly the accounts the lock file placed; extras are accounts the engine placed itself. This checks counts per node, not which account sits where.</p>
+      </div>
+      <div class="scroll">
+        <table id="aud-table" data-source="audit_books" data-row-key="rk_id">
+          <thead><tr>
+            <th data-field="book" class="tx">Book</th>
+            <th data-field="region" class="tx">Region</th>
+            <th data-field="locked_in_file">Locked in file</th>
+            <th data-field="accounts_in_fullcast">In Fullcast</th>
+            <th data-field="extra_in_fullcast">Extra</th>
+            <th data-field="exact_match" class="tx">Exact match</th>
+            <th data-field="bear_fullcast">BEAR in Fullcast</th>
+            <th data-field="bear_vs_target">vs target</th>
+            <th data-field="node_id" class="tx">Node id</th>
+          </tr></thead>
+          <tbody data-draw="aud-body"></tbody>
+        </table>
+      </div>
+    </section>
+    <section id="aud-flags" class="card">
+      <h2>Flags to review</h2>
+      <div class="flaglist" data-draw="aud-flaglist" data-source="audit_books"></div>
+    </section>
+  </div>
+</div>
+<script>
+  dash.calc('totals', {
+    inputs: ['books'],
+    title: 'Run totals',
+    description: 'Totals across the populated books in the run.',
+    fn: (books) => Array.from(new Set(books.map((b) => b.run_key))).map((rk) => {
+      const p = books.filter((b) => b.run_key === rk && b.fy27_hierarchies > 0);
+      const s = (k) => p.reduce((a, b) => a + (b[k] || 0), 0);
+      return {
+        run_key: rk,
+        populated: p.length,
+        below_60: p.filter((b) => b.retained_hier < b.retained_required).length,
+        flagged: p.filter((b) => b.flag_count > 0).length,
+        hierarchies: s('fy27_hierarchies'),
+        forced: s('forced_total'),
+        hard: s('hard_total'),
+        soft: s('soft_placed'),
+        retained_pct: s('retained_hier') / s('fy27_hierarchies'),
+      };
+    }),
+  });
+
+  const nf = d3.format(',');
+  const p0 = d3.format('.0%');
+  const p1 = d3.format('.1%');
+  const sp = d3.format('+.0%');
+  const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
+  const allRuns = () => { const g = dash.data('runs'); return g.status === 'ok' ? g.data : []; };
+  const curRun = () => { const rs = allRuns(); const k = dash.params().run; return rs.find((r) => r.run_key === k) || rs[rs.length - 1] || null; };
+  const rowsOf = (id) => { const g = dash.data(id); const r = curRun(); return g.status === 'ok' && r ? g.data.filter((x) => x.run_key === r.run_key) : null; };
+  const pickBook = () => { const rows = rowsOf('books') || []; const b = dash.params().book; if (rows.some((r) => r.book === b)) return b; const p = rows.filter((r) => r.fy27_hierarchies > 0).sort((x, y) => y.fy27_hierarchies - x.fy27_hierarchies)[0]; return p ? p.book : ''; };
+  const num = (v) => (v === null || v === undefined || v === '' ? null : Number(v));
+  const cellFmt = {
+    forced_pct: (v) => p0(v), retained_pct: (v) => p1(v),
+    bear_after_forced_vs_target: (v) => sp(v), retained_bear_vs_target: (v) => sp(v),
+    bear_gap_for_fullcast: (v) => compact.format(v), fy27_hierarchies: nf, hard_total: nf, soft_placed: nf,
+    retained_customers: nf, flag_count: nf,
+  };
+
+  // headline words
+  const kpi = { 't-pop': ['populated', nf], 't-below': ['below_60', nf], 't-flag': ['flagged', nf], 't-hier': ['hierarchies', nf], 't-forced': ['forced', nf], 't-hard': ['hard', nf], 't-soft': ['soft', nf], 't-ret': ['retained_pct', p0] };
+  Object.keys(kpi).forEach((name) => {
+    dash.draw(name, (el) => {
+      const g = dash.data('totals');
+      const rr = curRun(); const row = g.status === 'ok' && rr ? g.data.find((x) => x.run_key === rr.run_key) : null;
+      if (!row) { el.textContent = '—'; return; }
+      el.textContent = kpi[name][1](row[kpi[name][0]]);
+    });
+  });
+
+  // books table
+  let sortKey = 'book', sortDir = 1;
+  document.querySelectorAll('#books-table th').forEach((th) => {
+    th.addEventListener('click', () => {
+      const k = th.dataset.field;
+      if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = k === 'book' || k === 'region' ? 1 : -1; }
+      document.querySelectorAll('#books-table th').forEach((t) => t.removeAttribute('aria-sort'));
+      th.setAttribute('aria-sort', sortDir === 1 ? 'ascending' : 'descending');
+      dash.draw('books-body');
+    });
+  });
+  const colsBooks = Array.from(document.querySelectorAll('#books-table th')).map((th) => th.dataset.field);
+  dash.draw('books-body', (tb) => {
+    const rows = rowsOf('books');
+    if (!rows) { tb.replaceChildren(); return; }
+    const sorted = rows.slice().sort((a, b) => {
+      const x = a[sortKey], y = b[sortKey];
+      if (x === null || x === undefined) return 1;
+      if (y === null || y === undefined) return -1;
+      return (typeof x === 'string' ? x.localeCompare(y) : x - y) * sortDir;
+    });
+    const sel = pickBook();
+    tb.replaceChildren(...sorted.map((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = r.rk_id; tr.dataset.book = r.book;
+      if (r.book === sel) tr.className = 'sel';
+      colsBooks.forEach((c) => {
+        const td = document.createElement('td');
+        const v = r[c];
+        if (c === 'book') { td.textContent = v; td.className = 'tx'; }
+        else if (c === 'region') { td.textContent = v + (r.new_book === 'Yes' ? ' (new)' : ''); td.className = 'tx'; }
+        else td.textContent = v === null || v === undefined ? '' : (cellFmt[c] ? cellFmt[c](v) : String(v));
+        if (c === 'retained_bear_vs_target' && v !== null && Math.abs(v) > 0.05) td.className = v > 0.05 ? 'bad' : '';
+        tr.appendChild(td);
+      });
+      return tr;
+    }));
+  });
+  document.getElementById('books-table').addEventListener('click', (e) => {
+    const tr = e.target.closest('tbody tr[data-key]');
+    if (!tr) return;
+    dash.setParams({ book: tr.dataset.book });
+    const d = document.getElementById('detail');
+    d.scrollIntoView(); dash.setLink('detail');
+  });
+
+  // charts
+  const tip = (host) => {
+    const t = document.createElement('div'); t.className = 'tip'; t.hidden = true; host.appendChild(t); return t;
+  };
+  const showTip = (host, t, e, html) => {
+    const r = host.getBoundingClientRect();
+    t.textContent = html; t.hidden = false;
+    const w = t.offsetWidth;
+    t.style.left = Math.max(0, Math.min(r.width - w, e.clientX - r.left + 12)) + 'px';
+    t.style.top = Math.max(0, e.clientY - r.top - 28) + 'px';
+  };
+  const ordered = (rows) => rows.filter((b) => b.fy27_hierarchies > 0).sort((a, b) => (a.region === b.region ? a.book.localeCompare(b.book) : a.region.localeCompare(b.region)));
+  const short = (b) => { const rows = rowsOf('books') || []; const names = rows.map((r) => r.book); let pre = names.length ? names[0] : ''; names.forEach((n) => { while (pre && !n.startsWith(pre)) pre = pre.slice(0, -1); }); pre = pre.slice(0, pre.lastIndexOf('_') + 1); return b.startsWith(pre) ? b.slice(pre.length) : b; };
+
+  dash.draw('bear-chart', (el) => {
+    const rows = rowsOf('books');
+    el.replaceChildren();
+    if (!rows) { el.classList.add('dash-skeleton'); return; }
+    el.classList.remove('dash-skeleton');
+    const data = ordered(rows);
+    const W = Math.max(280, el.clientWidth), rh = 17, m = { t: 18, r: 14, b: 22, l: 54 };
+    const H = m.t + m.b + data.length * rh;
+    const x = d3.scaleLinear([-0.6, 0.85], [m.l, W - m.r]);
+    const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`);
+    svg.append('rect').attr('x', x(-0.05)).attr('width', x(0.05) - x(-0.05)).attr('y', m.t - 4).attr('height', H - m.t - m.b + 4).attr('fill', 'var(--cds-chart-grid)').attr('opacity', 0.7);
+    const ticks = [-0.5, 0, 0.5];
+    ticks.forEach((tk) => {
+      svg.append('line').attr('x1', x(tk)).attr('x2', x(tk)).attr('y1', m.t - 4).attr('y2', H - m.b).attr('stroke', tk === 0 ? 'var(--cds-chart-axis)' : 'var(--cds-chart-grid)');
+      svg.append('text').attr('x', x(tk)).attr('y', H - 6).attr('text-anchor', 'middle').text(sp(tk));
+    });
+    const t = tip(el);
+    data.forEach((d, i) => {
+      const y = m.t + i * rh;
+      svg.append('text').attr('x', m.l - 6).attr('y', y + 11).attr('text-anchor', 'end').attr('class', 'bk').text(short(d.book));
+      const v = d.retained_bear_vs_target, a = d.bear_after_forced_vs_target;
+      svg.append('rect').attr('x', Math.min(x(0), x(v))).attr('width', Math.abs(x(v) - x(0))).attr('y', y + 2).attr('height', rh - 5).attr('rx', 2)
+        .attr('fill', v > 0.05 ? 'var(--cds-chart-status-critical)' : 'var(--cds-chart-muted)');
+      svg.append('circle').attr('cx', x(a)).attr('cy', y + rh / 2).attr('r', 3).attr('fill', 'var(--color-fg)');
+      svg.append('rect').attr('x', m.l).attr('width', W - m.l - m.r).attr('y', y).attr('height', rh).attr('fill', 'transparent')
+        .on('mousemove', (e) => showTip(el, t, e, `${d.book}: retained ${sp(v)}, after forced ${sp(a)}, ${d.region}`))
+        .on('mouseleave', () => { t.hidden = true; })
+        .on('click', () => { dash.setParams({ book: d.book }); });
+    });
+  });
+
+  const segs = [['hard_total', 0], ['soft_placed', 1], ['rest', null], ['forced_total', 2]];
+  const segColor = (i) => (i === 0 ? dash.colors[0] : i === 1 ? dash.colors[1] : i === 2 ? 'var(--cds-chart-muted)' : dash.colors[3]);
+  ['lg1', 'lg2', 'lg3', 'lg4'].forEach((id, i) => dash.draw(id, (el) => { el.style.background = segColor(i); }));
+  dash.draw('path-chart', (el) => {
+    const rows = rowsOf('books');
+    el.replaceChildren();
+    if (!rows) { el.classList.add('dash-skeleton'); return; }
+    el.classList.remove('dash-skeleton');
+    const data = ordered(rows);
+    const W = Math.max(280, el.clientWidth), rh = 17, m = { t: 18, r: 14, b: 22, l: 54 };
+    const H = m.t + m.b + data.length * rh;
+    const x = d3.scaleLinear([0, 1], [m.l, W - m.r]);
+    const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`);
+    [0, 0.25, 0.5, 0.75, 1].forEach((tk) => {
+      svg.append('line').attr('x1', x(tk)).attr('x2', x(tk)).attr('y1', m.t - 4).attr('y2', H - m.b).attr('stroke', 'var(--cds-chart-grid)');
+      svg.append('text').attr('x', x(tk)).attr('y', H - 6).attr('text-anchor', 'middle').text(p0(tk));
+    });
+    const t = tip(el);
+    data.forEach((d, i) => {
+      const y = m.t + i * rh, n = d.fy27_hierarchies;
+      const vals = [d.hard_total / n, d.soft_placed / n, Math.max(0, 1 - (d.hard_total + d.soft_placed + d.forced_total) / n), d.forced_total / n];
+      svg.append('text').attr('x', m.l - 6).attr('y', y + 11).attr('text-anchor', 'end').attr('class', 'bk').text(short(d.book));
+      let acc = 0;
+      vals.forEach((v, k) => {
+        svg.append('rect').attr('x', x(acc)).attr('width', Math.max(0, x(acc + v) - x(acc))).attr('y', y + 2).attr('height', rh - 5).attr('fill', segColor(k));
+        acc += v;
+      });
+      svg.append('rect').attr('x', m.l).attr('width', W - m.l - m.r).attr('y', y).attr('height', rh).attr('fill', 'transparent')
+        .on('mousemove', (e) => showTip(el, t, e, `${d.book}: hard ${d.hard_total}, soft ${d.soft_placed}, forced ${d.forced_total} of ${n}`))
+        .on('mouseleave', () => { t.hidden = true; })
+        .on('click', () => { dash.setParams({ book: d.book }); });
+    });
+    svg.append('line').attr('x1', x(0.6)).attr('x2', x(0.6)).attr('y1', m.t - 8).attr('y2', H - m.b).attr('stroke', 'var(--color-fg)').attr('stroke-dasharray', '3 3');
+  });
+
+  // one book
+  dash.draw('book-select', (sel) => {
+    const rows = rowsOf('books');
+    sel.replaceChildren(...(rows ? rows.slice().sort((a, b) => a.book.localeCompare(b.book)).map((r) => new Option(r.book)) : []));
+    sel.value = pickBook();
+    sel.onchange = () => dash.setParams({ book: sel.value });
+  });
+  const mk = (el, field, bk) => { el.dataset.source = 'books'; el.dataset.field = field; el.dataset.where = 'book=' + encodeURIComponent(bk); };
+  dash.draw('book-steps', (el) => {
+    const rows = rowsOf('books');
+    if (!rows) { el.replaceChildren(); return; }
+    const bk = pickBook();
+    const r = rows.find((x) => x.book === bk);
+    if (!r) { el.replaceChildren(); return; }
+    const unl = Math.max(0, r.fy27_hierarchies - r.forced_total - r.hard_total - r.soft_placed);
+    const steps = [
+      ['FY27 hierarchies', 'fy27_hierarchies', r.fy27_hierarchies, nf(r.fy27_accounts) + ' accounts'],
+      ['Forced out', 'forced_total', r.forced_total, `${r.forced_segment} segment, ${r.forced_geography} country, ${r.forced_quebec} Quebec`],
+      ['Hard locks', 'hard_total', r.hard_total, `${r.hard_gt} GT, ${r.hard_fp} FP`],
+      ['Soft locks', 'soft_placed', r.soft_placed, `needed ${r.soft_needed}, every ${r.every_nth || '–'}th by BEAR`],
+      ['Unlocked, Fullcast decides', null, unl, r.released + ' released over band'],
+    ];
+    el.replaceChildren(...steps.map((s) => {
+      const d = document.createElement('div'); d.className = 'step';
+      const l = document.createElement('span'); l.className = 'lab'; l.textContent = s[0];
+      const v = document.createElement('span'); v.className = 'val'; v.textContent = nf(s[2]);
+      if (s[1]) mk(v, s[1], bk);
+      const u = document.createElement('span'); u.className = 'sub'; u.textContent = s[3];
+      d.append(l, v, u); return d;
+    }));
+  });
+  dash.draw('book-bear', (el) => {
+    const rows = rowsOf('books');
+    const r = rows && rows.find((x) => x.book === pickBook());
+    if (!r || r.fy27_hierarchies === 0) { el.textContent = r ? 'New empty book: filled only by moves out of other books.' : '—'; return; }
+    el.textContent = `${r.region}. Retained ${r.retained_hier} of ${r.fy27_hierarchies} hierarchies (${p1(r.retained_pct)}). Retained BEAR ${compact.format(r.retained_bear)} against a target of ${compact.format(r.region_target_bear)} (${sp(r.retained_bear_vs_target)}); after forced moves ${sp(r.bear_after_forced_vs_target)}. Fullcast fills ${compact.format(r.bear_gap_for_fullcast)} from ${compact.format(r.unlocked_bear_available)} of unlocked BEAR. Soft locks by BEAR tier: ${r.soft_low} low, ${r.soft_mid} mid, ${r.soft_high} high; ${r.soft_customers} customers, ${r.soft_prospects} prospects.`;
+  });
+  dash.draw('book-flags', (el) => {
+    const rows = rowsOf('books');
+    const r = rows && rows.find((x) => x.book === pickBook());
+    if (!r) { el.replaceChildren(); return; }
+    const defs = [['flag_new_book_allocations', 'New book allocations'], ['flag_gt_account_size', 'GT account size'], ['flag_disruption_limit_risk', 'Disruption limit risk'], ['flag_bear_customer_edge', 'BEAR or customer edge'], ['flag_data_flags', 'Data flags']];
+    const items = defs.filter((d) => r[d[0]]).map((d) => {
+      const f = document.createElement('div'); f.className = 'flag' + (d[0] === 'flag_data_flags' ? ' data' : '');
+      const p = document.createElement('span'); p.className = 'pill'; p.textContent = d[1];
+      const t = document.createElement('span'); t.textContent = r[d[0]];
+      f.append(p, t); return f;
+    });
+    if (!items.length) { const t = document.createElement('span'); t.className = 'note'; t.textContent = 'No flags on this book.'; items.push(t); }
+    el.replaceChildren(...items);
+  });
+
+  // hierarchy table
+  const hf = document.getElementById('hier-filter');
+  hf.addEventListener('change', () => { dash.draw('hier-body'); dash.draw('hier-count'); });
+  const hierRows = () => {
+    const rows = rowsOf('hierarchies');
+    if (!rows) return null;
+    const bk = pickBook(), f = hf.value;
+    return rows.filter((r) => r.fy27_book === bk && (!f || (f === 'Forced move' ? r.final_outcome.startsWith('Forced') : f === 'Unlocked' ? r.final_outcome.startsWith('Unlocked') : f === 'Released' ? r.final_outcome.startsWith('Released') : r.final_outcome === f)))
+      .sort((a, b) => b.bear - a.bear);
+  };
+  dash.draw('hier-count', (el) => {
+    const rows = hierRows();
+    el.textContent = rows ? `${nf(rows.length)} hierarchies shown` : '—';
+  });
+  const colsH = Array.from(document.querySelectorAll('#hier-table th')).map((th) => th.dataset.field);
+  dash.draw('hier-body', (tb) => {
+    const rows = hierRows();
+    if (!rows) { tb.replaceChildren(); return; }
+    tb.replaceChildren(...rows.map((r) => {
+      const tr = document.createElement('tr'); tr.dataset.key = r.rk_id;
+      colsH.forEach((c) => {
+        const td = document.createElement('td'); const v = r[c];
+        if (c === 'accounts') td.textContent = nf(v);
+        else if (c === 'bear') td.textContent = nf(Math.round(v));
+        else { td.textContent = v === null || v === undefined ? '' : String(v); td.className = 'tx'; }
+        if (c === 'hierarchy_id') td.className = 'tx';
+        tr.appendChild(td);
+      });
+      return tr;
+    }));
+  });
+
+  // accounts table
+  let view = 'before';
+  const setView = (v) => {
+    view = v;
+    document.getElementById('view-before').classList.toggle('on', v === 'before');
+    document.getElementById('view-after').classList.toggle('on', v === 'after');
+    dash.draw('acct-body'); dash.draw('acct-count');
+  };
+  document.getElementById('view-before').addEventListener('click', () => setView('before'));
+  document.getElementById('view-after').addEventListener('click', () => setView('after'));
+  const acctRows = () => {
+    const rows = rowsOf('accounts');
+    if (!rows) return null;
+    const bk = pickBook();
+    return rows.filter((r) => (view === 'before' ? r.fy27_book === bk : r.book_after_locks === bk)).sort((a, b) => b.account_bear - a.account_bear);
+  };
+  dash.draw('acct-count', (el) => {
+    const rows = acctRows();
+    el.textContent = rows ? `${nf(rows.length)} accounts shown` : '—';
+  });
+  const colsA = Array.from(document.querySelectorAll('#acct-table th')).map((th) => th.dataset.field);
+  dash.draw('acct-body', (tb) => {
+    const rows = acctRows();
+    if (!rows) { tb.replaceChildren(); return; }
+    tb.replaceChildren(...rows.map((r) => {
+      const tr = document.createElement('tr'); tr.dataset.key = r.rk_id;
+      colsA.forEach((c) => {
+        const td = document.createElement('td'); const v = r[c];
+        if (c === 'account_bear') td.textContent = nf(Math.round(v));
+        else { td.textContent = v === null || v === undefined ? '' : String(v); td.className = 'tx'; }
+        tr.appendChild(td);
+      });
+      return tr;
+    }));
+  });
+  const colsM = Array.from(document.querySelectorAll('#mixed-table th')).map((th) => th.dataset.field);
+  dash.draw('mixed-body', (tb) => {
+    const rows = rowsOf('mixed');
+    document.getElementById('mixed').hidden = !(rows && rows.length);
+    if (!rows) { tb.replaceChildren(); return; }
+    tb.replaceChildren(...rows.map((r) => {
+      const tr = document.createElement('tr'); tr.dataset.key = r.rk_id;
+      colsM.forEach((c) => {
+        const td = document.createElement('td'); const v = r[c];
+        if (c === 'accounts') td.textContent = nf(v);
+        else if (c === 'bear_total') td.textContent = nf(Math.round(v));
+        else { td.textContent = v === null || v === undefined ? '' : String(v); td.className = 'tx'; }
+        tr.appendChild(td);
+      });
+      return tr;
+    }));
+  });
+
+  // run selectors and tabs
+  const fmtPct = (v) => (v === null || v === undefined ? '' : p0(v));
+  dash.draw('seg-pick', (sel) => {
+    const rs = allRuns(); const cur = curRun();
+    const segs = Array.from(new Map(rs.map((r) => [r.segment, r.segment_label])).entries());
+    sel.replaceChildren(...segs.map(([k, l]) => { const o = new Option(l || k, k); return o; }));
+    if (cur) sel.value = cur.segment;
+    sel.onchange = () => { const last = rs.filter((r) => r.segment === sel.value).slice(-1)[0]; if (last) dash.setParams({ run: last.run_key, book: null }); };
+  });
+  dash.draw('iter-pick', (sel) => {
+    const rs = allRuns(); const cur = curRun();
+    sel.replaceChildren(...rs.filter((r) => cur && r.segment === cur.segment).map((r) => new Option(r.iteration, r.run_key)));
+    if (cur) sel.value = cur.run_key;
+    sel.onchange = () => dash.setParams({ run: sel.value, book: null });
+  });
+  dash.draw('run-title', (el) => { const r = curRun(); el.textContent = r ? `FY28 ${r.segment_label} carve, ${r.iteration}` : 'FY28 carve'; });
+  dash.draw('run-facts', (el) => {
+    const r = curRun();
+    el.textContent = r ? `Retained target ${fmtPct(r.retained_target)}, disruption cap ${fmtPct(r.disruption_cap)}, BEAR band plus or minus ${fmtPct(r.bear_band)}. Overrides this run: ${r.overrides}. Read-only on the DBX export and on the Fullcast plan.` : '';
+  });
+  dash.draw('seg-note', (el) => { const r = curRun(); el.hidden = !(r && r.segment === 'mm_ca'); });
+  const showTab = (t) => {
+    document.getElementById('tab-carve').hidden = t !== 'carve';
+    document.getElementById('tab-audit').hidden = t !== 'audit';
+    document.getElementById('tab-carve-btn').classList.toggle('on', t === 'carve');
+    document.getElementById('tab-audit-btn').classList.toggle('on', t === 'audit');
+    dash.setLink(t === 'audit' ? 'audit' : 'carve');
+    if (t === 'audit') ['aud-chart', 'aud-body', 'aud-lede', 'aud-flaglist'].forEach((id) => dash.draw(id));
+  };
+  document.getElementById('tab-carve-btn').addEventListener('click', () => showTab('carve'));
+  document.getElementById('tab-audit-btn').addEventListener('click', () => showTab('audit'));
+
+  // Fullcast audit tab
+  const audRows = () => rowsOf('audit_books');
+  const k0 = d3.format(',.0f');
+  dash.draw('aud-lede', (el) => {
+    const rows = audRows();
+    if (!rows || !rows.length) { el.textContent = 'No Fullcast audit has been saved for this run yet.'; return; }
+    const sum = (k) => rows.reduce((a, r) => a + (r[k] || 0), 0);
+    el.textContent = `Audit of ${rows.length} book nodes on ${rows[0].audited} (${rows[0].data_state} plan, not committed). The lock file placed ${nf(sum('locked_in_file'))} accounts; Fullcast holds ${nf(sum('accounts_in_fullcast'))} across these nodes. ${rows.filter((r) => r.exact_match).length} of ${rows.length} books match the file exactly; the rest hold extra accounts the engine placed.`;
+  });
+  dash.draw('aud-chart', (el) => {
+    const rows = audRows();
+    el.replaceChildren();
+    if (!rows || !rows.length) { el.classList.add('dash-skeleton'); return; }
+    el.classList.remove('dash-skeleton');
+    const data = rows.filter((r) => r.bear_vs_target !== null).sort((a, b) => (a.region === b.region ? a.book.localeCompare(b.book) : String(a.region).localeCompare(String(b.region))));
+    const W = Math.max(280, el.clientWidth), rh = 17, m = { t: 18, r: 14, b: 22, l: 54 };
+    const H = m.t + m.b + data.length * rh;
+    const x = d3.scaleLinear([-0.7, 0.6], [m.l, W - m.r]);
+    const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`);
+    svg.append('rect').attr('x', x(-0.05)).attr('width', x(0.05) - x(-0.05)).attr('y', m.t - 4).attr('height', H - m.t - m.b + 4).attr('fill', 'var(--cds-chart-grid)').attr('opacity', 0.7);
+    [-0.5, 0, 0.5].forEach((tk) => {
+      svg.append('line').attr('x1', x(tk)).attr('x2', x(tk)).attr('y1', m.t - 4).attr('y2', H - m.b).attr('stroke', tk === 0 ? 'var(--color-fg)' : 'var(--cds-chart-grid)').attr('stroke-dasharray', tk === 0 ? '3 3' : null);
+      svg.append('text').attr('x', x(tk)).attr('y', H - 6).attr('text-anchor', 'middle').text(sp(tk));
+    });
+    const t = tip(el);
+    data.forEach((d, i) => {
+      const y = m.t + i * rh, v = d.bear_vs_target;
+      svg.append('text').attr('x', m.l - 6).attr('y', y + 11).attr('text-anchor', 'end').attr('class', 'bk').text(short(d.book));
+      svg.append('rect').attr('x', Math.min(x(0), x(v))).attr('width', Math.abs(x(v) - x(0))).attr('y', y + 2).attr('height', rh - 5).attr('rx', 2).attr('fill', Math.abs(v) > 0.05 ? 'var(--cds-chart-status-critical)' : 'var(--cds-chart-muted)');
+      svg.append('rect').attr('x', m.l).attr('width', W - m.l - m.r).attr('y', y).attr('height', rh).attr('fill', 'transparent')
+        .on('mousemove', (e) => showTip(el, t, e, `${d.book}: ${k0(d.bear_fullcast)} BEAR, ${sp(v)} vs target ${k0(d.target)}`))
+        .on('mouseleave', () => { t.hidden = true; });
+    });
+  });
+  const audCols = Array.from(document.querySelectorAll('#aud-table th')).map((th) => th.dataset.field);
+  dash.draw('aud-body', (tb) => {
+    const rows = audRows();
+    if (!rows) { tb.replaceChildren(); return; }
+    tb.replaceChildren(...rows.slice().sort((a, b) => a.book.localeCompare(b.book)).map((r) => {
+      const tr = document.createElement('tr'); tr.dataset.key = r.rk_id;
+      audCols.forEach((c) => {
+        const td = document.createElement('td'); const v = r[c];
+        if (['locked_in_file', 'accounts_in_fullcast', 'extra_in_fullcast'].includes(c)) td.textContent = nf(v);
+        else if (c === 'bear_fullcast') td.textContent = k0(v);
+        else if (c === 'bear_vs_target') { td.textContent = v === null ? '' : sp(v); if (v !== null && Math.abs(v) > 0.05) td.className = 'bad'; }
+        else if (c === 'exact_match') { td.textContent = v ? 'Yes' : 'No'; td.className = 'tx'; }
+        else { td.textContent = v === null || v === undefined ? '' : String(v); td.className = 'tx'; }
+        tr.appendChild(td);
+      });
+      return tr;
+    }));
+  });
+  dash.draw('aud-flaglist', (el) => {
+    const rows = audRows();
+    if (!rows || !rows.length) { el.replaceChildren(); return; }
+    const items = [];
+    const add = (pill, text) => { const f = document.createElement('div'); f.className = 'flag'; const p = document.createElement('span'); p.className = 'pill'; p.textContent = pill; const t = document.createElement('span'); t.textContent = text; f.append(p, t); items.push(f); };
+    const nm = rows.filter((r) => !r.exact_match).length;
+    add('Count mismatch', `${nm} of ${rows.length} book nodes hold a different number of accounts than the lock file placed. Extras are accounts Fullcast placed itself (unlocked hierarchies) and are expected until the plan is committed.`);
+    const nb = rows.filter((r) => String(r.new_book) === 'Yes');
+    if (nb.length) add('New books', `${nb.map((r) => short(r.book)).join(', ')} are new empty books and hold ${nf(nb.reduce((a, r) => a + r.accounts_in_fullcast, 0))} engine-placed accounts between them.`);
+    const out = rows.filter((r) => r.bear_vs_target !== null && Math.abs(r.bear_vs_target) > 0.05);
+    add('Outside the band', `${out.length} of ${rows.length} books are more than 5% from the region target in Fullcast.`);
+    add('Metric', 'East books are read with the older Bear Hierarchy Aggregate metric; West and Quebec with FY28 Bear Hierarchy Agg. The two are not directly comparable until East is moved to the FY28 metric.');
+    add('Limits', 'This is a count per node and BEAR per node. It does not verify which account sits in which book, and the plan is in a proposed, uncommitted state.');
+    el.replaceChildren(...items);
+  });
+  dash.onData(() => {
+    const sel = pickBook();
+    document.querySelectorAll('#books-table tbody tr').forEach((tr) => tr.classList.toggle('sel', tr.dataset.book === sel));
+  });
+</script>

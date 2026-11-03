@@ -1,0 +1,105 @@
+{
+ "segment_label": "MM Canada",
+ "_notes": "One settings file per segment. SEGMENT SPECIFIC items are marked. Shared defaults can be overridden per iteration with --set key=value.",
+ "params": {
+  "segment_name": "MM Canada",
+  "book_filter": "MM_PVT_NA_CA",
+  "quebec_book_token": "_QC_",
+  "fy28_segment": "Mid-Market",
+  "country": "Canada",
+  "retained_target": 0.6,
+  "disruption_cap": 0.4,
+  "bear_band": 0.05,
+  "edge_pct": 0.01,
+  "free_room_flag": 0.15,
+  "pool_ratio_flag": 1.25,
+  "disruption_warn": 0.35,
+  "forced_pct_flag": 0.3,
+  "big_hier_pct": 0.25,
+  "cust_dev_flag": 0.15,
+  "cust_threshold": 100,
+  "fp_cutoff": "05/01/2026",
+  "ranking": "stratified",
+  "include_new_books_in_target": true,
+  "balance_excludes_quebec_parent": true,
+  "quebec_soft_lock_in_qc_books": false,
+  "include_incoming_in_target": true,
+  "quebec_exception": true,
+  "customer_rule": "aggregated"
+ },
+ "book_index": {
+  "MM_PVT_NA_CA_2003": "West",
+  "MM_PVT_NA_CA_2005": "West",
+  "MM_PVT_NA_CA_2008": "West",
+  "MM_PVT_NA_CA_2009": "West",
+  "MM_PVT_NA_CA_2011": "West",
+  "MM_PVT_NA_CA_2015": "West",
+  "MM_PVT_NA_CA_2016": "West",
+  "MM_PVT_NA_CA_2017": "West",
+  "MM_PVT_NA_CA_2019": "West",
+  "MM_PVT_NA_CA_2022": "West",
+  "MM_PVT_NA_CA_2023": "West",
+  "MM_PVT_NA_CA_2024": "West",
+  "MM_PVT_NA_CA_2025": "West",
+  "MM_PVT_NA_CA_2026": "West",
+  "MM_PVT_NA_CA_2027": "West",
+  "MM_PVT_NA_CA_2000": "East",
+  "MM_PVT_NA_CA_2001": "East",
+  "MM_PVT_NA_CA_2002": "East",
+  "MM_PVT_NA_CA_2004": "East",
+  "MM_PVT_NA_CA_2006": "East",
+  "MM_PVT_NA_CA_2007": "East",
+  "MM_PVT_NA_CA_2010": "East",
+  "MM_PVT_NA_CA_2012": "East",
+  "MM_PVT_NA_CA_2013": "East",
+  "MM_PVT_NA_CA_2014": "East",
+  "MM_PVT_NA_CA_2018": "East",
+  "MM_PVT_NA_CA_2020": "East",
+  "MM_PVT_NA_CA_2021": "East",
+  "MM_PVT_NA_CA_QC_2001": "East",
+  "MM_PVT_NA_CA_QC_2002": "East",
+  "MM_PVT_NA_CA_QC_2003": "East",
+  "MM_PVT_NA_CA_QC_2004": "East",
+  "MM_PVT_NA_CA_QC_2005": "East",
+  "MM_PVT_NA_CA_QC_2006": "East",
+  "MM_PVT_NA_CA_QC_2007": "East"
+ },
+ "new_books": [
+  "MM_PVT_NA_CA_2023",
+  "MM_PVT_NA_CA_2024",
+  "MM_PVT_NA_CA_2025",
+  "MM_PVT_NA_CA_2026",
+  "MM_PVT_NA_CA_2027",
+  "MM_PVT_NA_CA_QC_2007"
+ ],
+ "hard_lock_rules": {
+  "gt": {
+   "column": "Golden Ticket",
+   "equals": "FY28 Lock"
+  },
+  "fp": {
+   "all_nonblank": [
+    "Hard Lock: FP Date>05/01/2026",
+    "Hard Lock: AO=FPO"
+   ]
+  }
+ },
+ "fullcast": {
+  "audit_metrics": {
+   "_note": "Audit (Step 6) reads these Fullcast metrics per book node with data_state proposed. Check this block before every audit; do not pick a metric from memory.",
+   "bear": {
+    "id": "178a632f-3a34-49d8-a9ab-a76d9bb1abc5",
+    "name": "FY28 Bear Hierarchy Agg"
+   },
+   "accounts": {
+    "id": "ab7d5ac8-0543-43bc-bef9-eab2514c5825",
+    "name": "# of Accounts"
+   },
+   "not_for_audit": {
+    "136029da-7e0c-47a0-84d0-b4011b156bc2": "[ASA] BEAR sums the per-account BEAR field and reads 4 to 10 times too high for a book node; do not use."
+   },
+   "_mm_ca_note": "Run6 audit measured East books with an older Bear Hierarchy Aggregate metric (id prefix 22e68f32, no longer in the tenant metric list) and West/Quebec with FY28 Bear Hierarchy Agg. Use the metric above for any new MM CA audit and re-check East."
+  },
+  "_note": "MM CA node ids are not stored here yet; the run6 audit file fullcast_audit_mm_ca_run6.json holds them."
+ }
+}

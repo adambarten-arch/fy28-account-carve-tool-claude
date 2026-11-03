@@ -1,0 +1,457 @@
+#!/usr/bin/env python3
+"""FY28 soft-lock build (Option A): rank-and-fill with stratified rule.
+Read-only on DBX_27Oct. Writes new files only. Parameters are at the top.
+Usage: python3 build_carve.py <dbx_csv> <outdir> [baseline_csv_for_check]
+"""
+import sys, math, json
+import pandas as pd, numpy as np
+
+import argparse, os
+ap = argparse.ArgumentParser(description="FY28 carve: soft-lock build. One engine, one settings file per segment.")
+ap.add_argument("dbx"); ap.add_argument("out")
+ap.add_argument("--segment", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "segments", "mm_ca.json"),
+                help="segment settings file (segments/<segment>.json)")
+ap.add_argument("--set", nargs="*", default=[], metavar="key=value",
+                help="per-iteration overrides of any parameter, e.g. disruption_cap=0.35 bear_band=0.04")
+ap.add_argument("--base", default=None, help="optional baseline book_summary.csv for the comparison check")
+ap.add_argument("--iteration", default="", help="free-text label stored in run_meta.json")
+_a = ap.parse_args()
+DBX, OUT, BASE = _a.dbx, _a.out, _a.base
+_SEGKEY = os.path.splitext(os.path.basename(_a.segment))[0]
+if OUT == "auto":  # new layout: runs/<segment>/<iteration>/ (older runs stay where they are)
+    if not _a.iteration: raise SystemExit("out=auto needs --iteration, e.g. --iteration run7")
+    OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "runs", _SEGKEY, _a.iteration)
+    if os.path.exists(OUT) and os.listdir(OUT): raise SystemExit(f"{OUT} already has files; pick a new --iteration so nothing is overwritten")
+
+# ---------------- parameters: segment settings file + per-iteration overrides ----------------
+SEG = json.load(open(_a.segment))
+P = dict(SEG["params"])
+for kv in _a.set:
+    k, v = kv.split("=", 1)
+    if k not in P: raise SystemExit(f"unknown parameter {k}; known: {sorted(P)}")
+    P[k] = type(P[k])(v) if not isinstance(P[k], bool) else v.lower() in ("1", "true", "yes")
+BOOK_INDEX = SEG["book_index"]          # Book Index is the source of truth for book -> region
+NEW_BOOKS = SEG["new_books"]            # empty books that count in the target but cannot be locked to
+HARD = SEG["hard_lock_rules"]           # SEGMENT SPECIFIC: columns that define golden tickets and first purchases
+REGIONS = sorted(set(BOOK_INDEX.values()))
+P["_segment_file"] = os.path.basename(_a.segment); P["_iteration"] = _a.iteration; P["_overrides"] = _a.set
+
+# ---------------- load ----------------
+df = pd.read_csv(DBX, header=1, dtype=str, keep_default_na=False)
+df.columns = [c.replace("\n", " ").strip() for c in df.columns]
+m = df[df["Book: Name"].str.contains(P["book_filter"])].copy()
+m["acv"] = pd.to_numeric(m["active_acv_usd"], errors="coerce").fillna(0)
+m["bear_acct"] = pd.to_numeric(m["ASA New BEAR (Account Ext)"], errors="coerce").fillna(0)
+m["bear_hier"] = pd.to_numeric(m["ASA New BEAR: Hierarchy AGG (Account Ext)"], errors="coerce").fillna(0)
+m["uid"] = m["Account: Ult Parent ID"]
+# Foundational customer rule (all segments): aggregated ACV across the WHOLE ultimate-parent hierarchy (every account
+# sharing the Ult Parent ID in the DBX tab, even children booked outside this segment) over cust_threshold = whole hierarchy is a customer.
+_all_acv = pd.to_numeric(df["active_acv_usd"], errors="coerce").fillna(0).groupby(df["Account: Ult Parent ID"]).sum()
+m["acv_hier_all"] = m["uid"].map(_all_acv).fillna(0)
+m["gt"] = (m[HARD["gt"]["column"]] == HARD["gt"]["equals"]) if "gt" in HARD else False
+if "nonblank_any" in HARD:   # e.g. ENT MX: any non-blank value in the hard-lock column is a hard lock
+    for _c in HARD["nonblank_any"]: m["gt"] = m["gt"] | (m[_c].str.strip() != "")
+m["fp"] = np.logical_and.reduce([(m[c] != "") for c in HARD["fp"]["all_nonblank"]]) if "fp" in HARD else False
+m["qc"] = (m["billing_state"].str.strip().str.lower() == "quebec") & P["quebec_exception"]
+
+# ---------------- step 2: roll up to hierarchies ----------------
+agg = m.groupby("uid").agg(any_gt=("gt", "any"), any_fp=("fp", "any"), any_qc=("qc", "any"),
+                           n_accts=("uid", "size"), acv_sum=("acv", "sum")).reset_index()
+par = m[m["child/parent"] == "Parent"].merge(agg, on="uid")
+h = pd.DataFrame({
+    "hierarchy_id": par["uid"].values,
+    "book": par["Book: Name"].values,
+    "region": par["Book: Name"].map(BOOK_INDEX).fillna("Unmapped").values,
+    "is_qc_book": (par["Book: Name"].str.contains(P["quebec_book_token"]) & P["quebec_exception"]).values,
+    "accounts": par["n_accts"].values,
+    "bear": par["bear_hier"].values,
+    "acv_parent": par["acv"].values,
+    "acv_hier": par["acv_hier_all"].values,
+    "customer": ((par["acv_hier_all"].values if P["customer_rule"] == "aggregated" else par["acv"].values) > P["cust_threshold"]),
+    "acct_geo": par["FY27 Global Geography Segment"].values,
+    "billing_state": par["billing_state"].values,
+    "fy28_segment": par["Carving Account Book Segment (Account Id)"].values,
+    "country": par["billing_country"].values,
+    "has_quebec": par["any_qc"].values,
+    "parent_qc": par["qc"].values,
+    "gt_flag": par["any_gt"].values,
+    "fp_flag": par["any_fp"].values,
+})
+h["geo_aligned"] = (h["acct_geo"] == h["region"])
+h["bear_total"] = h["bear"]
+
+# ---------------- step 3/4: forced moves, hard locks ----------------
+h["seg_fail"] = ~h["fy28_segment"].isin(P["fy28_segment"].split("|"))   # "A|B" = several allowed values
+h["cty_fail"] = h["country"] != P["country"]
+h["fail"] = h.seg_fail | h.cty_fail
+h["hard_gt"] = h.gt_flag
+h["hard_fp"] = h.fp_flag & ~h.fail & ~h.gt_flag   # FP does not win over seg/country
+h["hard"] = h.hard_gt | h.hard_fp
+h["forced_segment"] = h.seg_fail & ~h.gt_flag
+h["forced_geography"] = h.cty_fail & ~h.gt_flag & ~h.seg_fail
+h["forced_sc"] = h.fail & ~h.gt_flag
+h["forced_quebec"] = h.has_quebec & ~h.hard & ~h.is_qc_book & ~h.forced_sc
+h["forced"] = h.forced_sc | h.forced_quebec
+# balance membership: follows the parent. Quebec-parent hierarchies count only if hard-locked in a non-QC book.
+if P["balance_excludes_quebec_parent"]:
+    h["in_balance"] = (~h.parent_qc) | (h.hard & ~h.is_qc_book)
+else:
+    h["in_balance"] = True
+h["bear"] = np.where(h.in_balance, h.bear_total, 0.0)
+h["cust_bal"] = h.customer & h.in_balance
+h["gt_stays_despite_fail"] = h.gt_flag & h.fail
+
+# ---------------- step 5: size each book ----------------
+books = sorted(set(h.book) | set(BOOK_INDEX))
+rows = []
+for b in books:
+    s = h[h.book == b]
+    N = len(s)
+    req = math.ceil(P["retained_target"] * N - 1e-9)
+    H = int(s.hard.sum())
+    need = max(0, req - H)
+    rows.append(dict(book=b, N=N, req=req, H=H, soft_needed=need))
+sz = pd.DataFrame(rows).set_index("book")
+
+# region averages (target BEAR per book): in-scope BEAR (not forced out of segment/country) / books in region
+inscope = h[~h.forced_sc]
+# incoming accounts (outside MM CA books)
+inc = pd.DataFrame()
+if P["include_incoming_in_target"]:
+    x = df[(df["Carving Account Book Segment (Account Id)"].isin(P["fy28_segment"].split("|"))) & (df["billing_country"] == P["country"])
+           & (~df["Book: Name"].str.contains(P["book_filter"]))].copy()
+    x["bear"] = pd.to_numeric(x["ASA New BEAR (Account Ext)"], errors="coerce").fillna(0)
+    x["acv"] = pd.to_numeric(x["active_acv_usd"], errors="coerce").fillna(0)
+    x["acv_hier_all"] = x["Account: Ult Parent ID"].map(_all_acv).fillna(0)
+    x["region"] = x["FY27 Global Geography Segment"]
+    x["qc"] = (x["billing_state"].str.strip().str.lower() == "quebec") & P["quebec_exception"]
+    x = x[(~x["Account: Ult Parent ID"].isin(set(h.hierarchy_id))) & (~x.qc) & (x.region.isin(REGIONS))]
+    inc = x
+    print("INCOMING", len(inc), inc.groupby("region").bear.sum().round(0).to_dict())
+reg_bear = inscope.groupby("region").bear.sum()
+if len(inc): reg_bear = reg_bear.add(inc.groupby("region").bear.sum(), fill_value=0)
+reg_books_all = pd.Series(BOOK_INDEX).value_counts()
+reg_books_existing = pd.Series({b: BOOK_INDEX[b] for b in BOOK_INDEX if b in set(h.book)}).value_counts()
+reg_books = reg_books_all if P["include_new_books_in_target"] else reg_books_existing
+reg_target = (reg_bear / reg_books).to_dict()
+reg_target_alt = (reg_bear / (reg_books_existing if P["include_new_books_in_target"] else reg_books_all)).to_dict()
+# customers target per region, same approach
+reg_cust = inscope[inscope.cust_bal].groupby("region").size()
+if len(inc): reg_cust = reg_cust.add(inc[(inc.acv_hier_all if P["customer_rule"] == "aggregated" else inc.acv) > P["cust_threshold"]].groupby("region").size(), fill_value=0)
+reg_cust_target = (reg_cust / reg_books).to_dict()
+
+# ---------------- step 6 (outlier 5): release marking for over-band books ----------------
+h["release"] = False
+h["release_reason"] = ""
+rel_info = {}
+for b in books:
+    s = h[h.book == b]
+    if s.empty: continue
+    tgt = reg_target.get(BOOK_INDEX.get(b, ""), np.nan)
+    if np.isnan(tgt): continue
+    hi = tgt * (1 + P["bear_band"])
+    base = s[~s.forced].bear.sum()  # BEAR left after forced moves
+    shed = base - hi
+    if shed > 0:
+        cand = s[(~s.hard) & (~s.forced) & (s.bear > 0)].sort_values("bear", ascending=False)
+        # never release so many that the 60% retained requirement can no longer be met
+        max_rel = max(0, len(cand) - int(sz.loc[b, "soft_needed"]))
+        cum, ids = 0.0, []
+        for idx, r in cand.iterrows():
+            if cum >= shed or len(ids) >= max_rel: break
+            ids.append(idx); cum += r.bear
+        h.loc[ids, "release"] = True
+        h.loc[ids, "release_reason"] = "over BEAR band: release largest non-locked"
+        rel_info[b] = (shed, len(ids), cum, max_rel)
+    else:
+        rel_info[b] = (0.0, 0, 0.0, 0)
+
+# ---------------- step 7/8: stratified soft-lock fill ----------------
+h["soft"] = False
+h["soft_rank"] = np.nan
+h["soft_stratum"] = ""
+h["soft_source"] = ""
+fill_info = {}
+
+def stratified_pick(cand, k, cust_target, region):
+    """Pick k rows evenly spaced across BEAR rank; inside each window prefer the row that keeps
+    the retained customer share near cust_target, then geo-aligned, then closest to window centre."""
+    n = len(cand)
+    if k <= 0 or n == 0: return []
+    if k >= n: return list(cand.index)
+    cand = cand.sort_values("bear").reset_index()
+    edges = np.linspace(0, n, k + 1)
+    chosen, ncust = [], 0
+    for i in range(k):
+        lo, hi = int(round(edges[i])), max(int(round(edges[i + 1])), int(round(edges[i])) + 1)
+        win = cand.iloc[lo:hi]
+        centre = (lo + hi - 1) / 2.0
+        want_cust = (ncust / max(len(chosen), 1)) < cust_target if chosen else cust_target >= 0.5
+        best, bsc = None, None
+        for pos, r in win.iterrows():
+            sc = (0 if r.customer == want_cust else 1, 0 if r.geo_aligned else 1, abs(pos - centre))
+            if bsc is None or sc < bsc: best, bsc = r, sc
+        chosen.append(best["index"]); ncust += int(best.customer)
+    return chosen
+
+for b in books:
+    s = h[h.book == b]
+    if s.empty:
+        fill_info[b] = dict(pool_non_qc=0, pool_qc=0, placed=0, placed_non_qc=0, placed_qc=0, n_step=np.nan); continue
+    need = int(sz.loc[b, "soft_needed"])
+    pool = s[(~s.hard) & (~s.forced) & (~s.release)]
+    non_q = pool[~pool.has_quebec]
+    q = pool[pool.has_quebec] if (bool(s.is_qc_book.iloc[0]) and P["quebec_soft_lock_in_qc_books"]) else pool.iloc[0:0]
+    share = s[~s.forced & s.in_balance].customer.mean() if (~s.forced & s.in_balance).any() else 0.5
+    take_nq = min(need, len(non_q))
+    pick_nq = stratified_pick(non_q, take_nq, share, None)
+    pick_q = stratified_pick(q, min(need - take_nq, len(q)), share, None)
+    for idx in pick_nq:
+        h.loc[idx, ["soft", "soft_source"]] = [True, "non-Quebec stratified"]
+    for idx in pick_q:
+        h.loc[idx, ["soft", "soft_source"]] = [True, "Quebec account in Quebec book"]
+    placed = len(pick_nq) + len(pick_q)
+    fill_info[b] = dict(pool_non_qc=len(non_q), pool_qc=len(q), placed=placed,
+                        placed_non_qc=len(pick_nq), placed_qc=len(pick_q),
+                        n_step=(len(non_q) / take_nq if take_nq else np.nan))
+
+# rank within book by BEAR for soft locks and stratum tag (low/mid/high third of the book's pool BEAR)
+for b in books:
+    s = h[(h.book == b)]
+    if s.empty: continue
+    pool_all = s[(~s.hard) & (~s.forced)].bear
+    if pool_all.empty: continue
+    q1, q2 = pool_all.quantile([1/3, 2/3])
+    h.loc[s.index, "bear_tier"] = np.where(s.bear <= q1, "Low", np.where(s.bear <= q2, "Mid", "High"))
+h["bear_tier"] = h["bear_tier"].fillna("")
+
+# final status and reason code
+def status(r):
+    if r.hard_gt: return "Hard lock: GT"
+    if r.hard_fp: return "Hard lock: FP"
+    if r.forced_segment: return "Forced move: FY28 segment"
+    if r.forced_geography: return "Forced move: FY28 country"
+    if r.forced_quebec: return "Forced move: Quebec placement"
+    if r.soft: return "Soft lock"
+    if r.release: return "Released (over BEAR band)"
+    return "Unlocked (Fullcast decides)"
+h["final_status"] = h.apply(status, axis=1)
+h["locked"] = h.hard | h.soft
+reason = {
+    "Hard lock: GT": "GT: FY28 Lock (wins over segment/country)",
+    "Hard lock: FP": "FP: first purchase after 05/01/2026 and AO=FPO",
+    "Soft lock": "Soft lock: stratified rank by BEAR",
+}
+h["reason_code"] = h.final_status.map(reason).fillna("")
+h.loc[h.final_status.str.startswith("Forced"), "reason_code"] = h.final_status
+h["final_book_if_locked"] = np.where(h.locked, h.book, "")
+
+# ---------------- book summary ----------------
+S = []
+for b in books:
+    s = h[h.book == b]
+    N = len(s)
+    reg = BOOK_INDEX.get(b, "Unmapped")
+    tgt = reg_target.get(reg, np.nan)
+    ctgt = reg_cust_target.get(reg, np.nan)
+    lo, hi = tgt * (1 - P["bear_band"]), tgt * (1 + P["bear_band"])
+    new = N == 0
+    f = fill_info[b]
+    ret = s[s.locked]
+    r = dict(
+        book=b, region=reg, new_book=("Yes" if new else ""),
+        fy27_hierarchies=N, fy27_accounts=int(s.accounts.sum()),
+        forced_segment=int(s.forced_segment.sum()), forced_geography=int(s.forced_geography.sum()),
+        forced_quebec=int(s.forced_quebec.sum()), forced_total=int(s.forced.sum()),
+        forced_pct=(s.forced.sum() / N if N else 0),
+        hard_gt=int(s.hard_gt.sum()), hard_fp=int(s.hard_fp.sum()), hard_total=int(s.hard.sum()),
+        fy27_bear=s.bear.sum(), fy27_bear_total=s.bear_total.sum(), quebec_parent_excluded=int((~s.in_balance).sum()), bear_after_forced=s[~s.forced].bear.sum(),
+        region_target_bear=tgt, region_target_bear_alt=reg_target_alt.get(reg, np.nan), band_low=lo, band_high=hi,
+        pool_before_release=int(((~s.hard) & (~s.forced)).sum()),
+        bear_after_forced_vs_target=((s[~s.forced].bear.sum() / tgt - 1) if tgt else np.nan),
+        fy27_customers=int(s.customer.sum()), customers_after_forced=int(s[~s.forced].cust_bal.sum()),
+        retained_required=int(sz.loc[b, "req"]), soft_needed=int(sz.loc[b, "soft_needed"]),
+        eligible_pool_non_qc=f["pool_non_qc"], eligible_pool_qc=f["pool_qc"],
+        soft_placed=f["placed"], soft_placed_non_qc=f["placed_non_qc"], soft_placed_qc=f["placed_qc"],
+        every_nth=(round(f["n_step"], 2) if f["n_step"] == f["n_step"] else ""),
+        soft_low=int(((s.soft) & (s.bear_tier == "Low")).sum()),
+        soft_mid=int(((s.soft) & (s.bear_tier == "Mid")).sum()),
+        soft_high=int(((s.soft) & (s.bear_tier == "High")).sum()),
+        soft_customers=int((s.soft & s.customer).sum()), soft_prospects=int((s.soft & ~s.customer).sum()),
+        soft_geo_aligned=int((s.soft & s.geo_aligned).sum()), soft_geo_not=int((s.soft & ~s.geo_aligned).sum()),
+        released=int(s.release.sum()),
+        retained_hier=len(ret), retained_pct=(len(ret) / N if N else np.nan),
+        max_disruption_pct=((N - len(ret)) / N if N else np.nan),
+        retained_bear=ret.bear.sum(), retained_bear_vs_target=(ret.bear.sum() / tgt - 1 if tgt else np.nan),
+        bear_gap_for_fullcast=(tgt - ret.bear.sum()), unlocked_bear_available=s[~s.locked & ~s.forced].bear.sum(),
+        retained_customers=int(ret.cust_bal.sum()), retained_geo_aligned_pct=(ret.geo_aligned.mean() if len(ret) else np.nan),
+        free_room=(P["disruption_cap"] * N - s.forced.sum()),
+        free_room_pct=((P["disruption_cap"] * N - s.forced.sum()) / N if N else np.nan),
+        pool_vs_need=(((f["pool_non_qc"] + f["pool_qc"]) / int(sz.loc[b, "soft_needed"])) if int(sz.loc[b, "soft_needed"]) else np.nan),
+        cust_target=ctgt,
+    )
+    S.append(r)
+bs = pd.DataFrame(S)
+avg_ret_cust = bs[bs.fy27_hierarchies > 0].retained_customers.mean()
+bs["retained_cust_vs_avg"] = np.where(bs.fy27_hierarchies > 0, bs.retained_customers / avg_ret_cust - 1, np.nan)
+
+# ---------------- data flags per book ----------------
+acc = m.copy()
+parent_book = h.set_index("hierarchy_id")["book"].to_dict()
+acc["parent_book"] = acc["uid"].map(parent_book)
+acc["is_orphan"] = acc["parent_book"].isna()
+acc["child_other_book"] = (~acc.is_orphan) & (acc["child/parent"] == "Child") & (acc["Book: Name"] != acc["parent_book"])
+acc["overcarve"] = acc["Account Book Status - NEW"].str.startswith("Secondary")
+hier_flags = acc.groupby("uid").agg(child_flag_only=("gt", "any")).reset_index()
+bs["data_children_other_book"] = bs.book.map(acc[acc.child_other_book].groupby("Book: Name").size()).fillna(0).astype(int)
+bs["data_overcarve_rows"] = bs.book.map(acc[acc.overcarve].groupby("Book: Name").size()).fillna(0).astype(int)
+bs["data_orphan_children"] = bs.book.map(acc[acc.is_orphan].groupby("Book: Name").size()).fillna(0).astype(int)
+parent_flag = m[m["child/parent"] == "Parent"].set_index("uid")
+child_hl = m[(m["child/parent"] == "Child") & (m["gt"] | m["fp"])].groupby("uid").size()
+pf = parent_flag.reindex(child_hl.index)
+mask = ~(pf["gt"] | pf["fp"]).fillna(False)
+child_only = pf[mask].groupby("Book: Name").size()
+bs["data_child_hardlock_without_parent"] = bs.book.map(child_only).fillna(0).astype(int)
+
+# ---------------- flags ----------------
+def flags(r):
+    out = {}
+    N = r.fy27_hierarchies
+    if r.new_book == "Yes":
+        out["new_book_allocations"] = "Empty book: filled only by moves out of other books; expected to land under the BEAR band"
+    big = h[(h.book == r.book) & h.hard_gt & (h.bear > P["big_hier_pct"] * max(r.fy27_bear, 1))]
+    if len(big):
+        out["gt_account_size"] = f"{len(big)} GT hierarchy over {int(P['big_hier_pct']*100)}% of book BEAR ({big.bear.max():,.0f}); disruption wins, band may be unreachable"
+    risks = []
+    if N:
+        if r.forced_pct > P["forced_pct_flag"]: risks.append(f"forced {r.forced_pct:.0%}")
+        if r.free_room_pct < P["free_room_flag"]: risks.append(f"free room {r.free_room_pct:.0%} of N")
+        if r.pool_vs_need == r.pool_vs_need and r.pool_vs_need < P["pool_ratio_flag"]: risks.append(f"pool {r.pool_vs_need:.2f}x need")
+        if r.soft_placed < r.soft_needed: risks.append(f"soft locks short by {r.soft_needed - r.soft_placed}")
+        if r.max_disruption_pct > P["disruption_cap"] + 1e-9: risks.append(f"max disruption {r.max_disruption_pct:.0%} above cap")
+    if risks: out["disruption_limit_risk"] = "; ".join(risks)
+    be = []
+    if N and r.region_target_bear == r.region_target_bear:
+        if r.retained_bear > r.band_high: be.append("retained BEAR above band top (Fullcast cannot fix by adding)")
+        for edge, nm in [(r.band_low, "band bottom"), (r.band_high, "band top")]:
+            if edge and abs(r.retained_bear - edge) / edge < P["edge_pct"]: be.append(f"retained BEAR within 1% of {nm}")
+        ri = rel_info.get(r.book)
+        if ri and ri[0] > 0:
+            be.append(f"over band by {ri[0]:,.0f} BEAR after forced moves; released {ri[1]} largest (limit {ri[3]}), covered {ri[2]:,.0f}" + ("" if ri[2] >= ri[0] else " - not fully reachable"))
+    if N and r.retained_cust_vs_avg == r.retained_cust_vs_avg and abs(r.retained_cust_vs_avg) > P["cust_dev_flag"]:
+        be.append(f"retained customers {r.retained_cust_vs_avg:+.0%} vs avg")
+    if be: out["bear_customer_edge"] = "; ".join(be)
+    dflags = []
+    if r.data_children_other_book: dflags.append(f"{r.data_children_other_book} children in a different book than parent")
+    if r.data_overcarve_rows: dflags.append(f"{r.data_overcarve_rows} Secondary: Overcarve rows")
+    if r.data_orphan_children: dflags.append(f"{r.data_orphan_children} children with parent outside MM CA books")
+    if r.data_child_hardlock_without_parent: dflags.append(f"{r.data_child_hardlock_without_parent} hierarchies locked by a child flag only")
+    sb = h[h.book == r.book]
+    n_mixed = int((sb.has_quebec & ~sb.parent_qc).sum())
+    if n_mixed: dflags.append(f"{n_mixed} hierarchies with a Quebec child but non-Quebec parent counted in full (follow the parent)")
+    if r.quebec_parent_excluded: dflags.append(f"{r.quebec_parent_excluded} Quebec-parent hierarchies excluded from balance")
+    if r.book not in BOOK_INDEX: dflags.append("book not in Book Index")
+    if dflags: out["data_flags"] = "; ".join(dflags)
+    return pd.Series(out)
+fl = bs.apply(flags, axis=1)
+for c in ["new_book_allocations", "gt_account_size", "disruption_limit_risk", "bear_customer_edge", "data_flags"]:
+    bs["flag_" + c] = fl[c].fillna("") if c in fl else ""
+bs["flag_count"] = (bs[[c for c in bs.columns if c.startswith("flag_") and c != "flag_count"]] != "").sum(axis=1)
+
+# ---------------- account makeup ----------------
+hh = h.set_index("hierarchy_id")
+acc["hier_status"] = acc["uid"].map(hh["final_status"])
+acc["hier_reason"] = acc["uid"].map(hh["reason_code"])
+acc["locked"] = acc["uid"].map(hh["locked"]).fillna(False)
+acc["book_after_locks"] = np.where(acc.locked, acc["parent_book"], "")
+def acc_stage(r):
+    if r.is_orphan: return "Not in scope: parent outside MM CA books"
+    st = r.hier_status
+    if r.locked:
+        return "Stays (locked)" if r["Book: Name"] == r.parent_book else "Joins parent's book (locked)"
+    if st.startswith("Forced"): return "Leaves (forced)"
+    return "Unlocked (Fullcast decides)"
+acc["after_stage"] = acc.apply(acc_stage, axis=1)
+acc_out = acc[["Account: ID", "uid", "child/parent", "Book: Name", "billing_state", "billing_country",
+               "Carving Account Book Segment (Account Id)", "bear_acct", "bear_hier", "acv", "hier_status", "hier_reason",
+               "book_after_locks", "after_stage"]].rename(columns={
+    "Account: ID": "account_id", "uid": "hierarchy_id", "child/parent": "role", "Book: Name": "fy27_book",
+    "Carving Account Book Segment (Account Id)": "fy28_segment", "bear_acct": "account_bear",
+    "bear_hier": "hierarchy_bear", "acv": "active_acv_usd", "hier_status": "hierarchy_outcome",
+    "hier_reason": "reason_code", "book_after_locks": "book_after_locks", "after_stage": "account_outcome"})
+_cust_h = h.set_index("hierarchy_id").customer
+acc_out["customer"] = np.where(acc_out.hierarchy_id.map(_cust_h).fillna(False) if P["customer_rule"] == "aggregated" else acc_out.active_acv_usd > P["cust_threshold"], "Customer", "Prospect")
+
+# ---------------- hierarchy trace ----------------
+tr = h.copy()
+tr["step3_forced"] = np.select([tr.forced_segment, tr.forced_geography, tr.forced_quebec],
+                               ["Yes: FY28 segment", "Yes: FY28 country", "Yes: Quebec placement"], "No")
+tr["step4_hard_lock"] = np.select([tr.hard_gt, tr.hard_fp], ["GT", "FP"], "No")
+tr["gt_overrides_segment_country"] = np.where(tr.gt_stays_despite_fail, "Yes", "")
+tr["step5_release"] = np.where(tr.release, "Released", "")
+tr["step7_soft_lock"] = np.where(tr.soft, "Soft lock", "")
+tr["soft_source"] = tr["soft_source"]
+tr["in_balance_txt"] = np.where(tr.in_balance, "Yes", "No: Quebec parent")
+trace = tr[["hierarchy_id", "book", "region", "accounts", "bear", "bear_total", "in_balance_txt", "customer", "acct_geo", "geo_aligned", "has_quebec",
+            "bear_tier", "fy28_segment", "country", "step3_forced", "step4_hard_lock", "gt_overrides_segment_country",
+            "step5_release", "step7_soft_lock", "soft_source", "final_status", "reason_code", "final_book_if_locked"]].copy()
+trace["customer"] = np.where(trace.customer, "Customer", "Prospect")
+trace = trace.rename(columns={"in_balance_txt": "in_balance"})
+trace["geo_aligned"] = np.where(trace.geo_aligned, "Yes", "No")
+trace["has_quebec"] = np.where(trace.has_quebec, "Yes", "")
+trace = trace.rename(columns={"book": "fy27_book", "final_status": "final_outcome"}).sort_values(["fy27_book", "bear"], ascending=[True, False])
+
+# ---------------- lock upload ----------------
+lk = acc[acc.locked].copy()
+lk["lock_type"] = lk["hier_status"].map({"Hard lock: GT": "Hard", "Hard lock: FP": "Hard", "Soft lock": "Soft"})
+lk["ultimate_parent_id"] = lk["Account: Ult Parent ID"]
+lk["is_ultimate_parent"] = np.where(lk["Account: ID"] == lk["Account: Ult Parent ID"], "Yes", "No")
+_mx = h.set_index("hierarchy_id")
+_mixed = set(_mx.index[_mx.has_quebec & ~_mx.parent_qc])
+lk["mixed_hierarchy"] = np.where(lk["Account: Ult Parent ID"].isin(_mixed), "Yes", "")
+lock_upload = lk[["Account: ID", "parent_book", "lock_type", "hier_reason", "ultimate_parent_id", "is_ultimate_parent", "mixed_hierarchy"]].rename(columns={
+    "Account: ID": "account_id", "parent_book": "book_node", "hier_reason": "reason"}).sort_values(["book_node", "lock_type"])
+mixed_list = _mx.loc[sorted(_mixed)].reset_index()[["hierarchy_id", "book", "accounts", "bear_total"]] if _mixed else pd.DataFrame(columns=["hierarchy_id","book","accounts","bear_total"])
+
+# ---------------- checks ----------------
+checks = []
+if BASE:
+    b0 = pd.read_csv(BASE).set_index("book")
+    c = bs.set_index("book")
+    for col_b, col_n in [("N", "fy27_hierarchies"), ("forced", "forced_total"), ("hard", "hard_total"), ("req", "retained_required"), ("soft_needed", "soft_needed")]:
+        d = (c.loc[b0.index, col_n] - b0[col_b]).abs().max()
+        checks.append((col_n, "max abs diff vs baseline", float(d)))
+    d = (c.loc[b0.index, "bear_after_forced"] - b0["BEAR_after_forced"]).abs().max()
+    checks.append(("bear_after_forced", "max abs diff vs baseline", float(d)))
+    d = (c.loc[b0.index, "fy27_customers"] - b0["cust"]).abs().max()
+    checks.append(("fy27_customers", "max abs diff vs baseline", float(d)))
+    d = (c.loc[b0.index, "pool_before_release"] - b0["pool_withQC"]).abs().max()
+    checks.append(("pool_before_release", "max abs diff vs baseline", float(d)))
+# invariants
+inv = []
+inv.append(("hierarchies total", int(len(h))))
+inv.append(("no hierarchy both forced and hard", int((h.forced & h.hard).sum())))
+inv.append(("soft locks only on eligible", int((h.soft & (h.hard | h.forced | h.release)).sum())))
+inv.append(("Quebec hierarchies soft-locked in non-QC books", int((h.soft & h.has_quebec & ~h.is_qc_book).sum())))
+inv.append(("books under 60% retained (excl. new)", int(((bs.fy27_hierarchies > 0) & (bs.retained_hier < bs.retained_required)).sum())))
+inv.append(("books with max disruption above 40%", int(((bs.fy27_hierarchies > 0) & (bs.max_disruption_pct > P["disruption_cap"] + 1e-9)).sum())))
+
+# ---------------- save ----------------
+import os
+os.makedirs(OUT, exist_ok=True)
+import data_gaps
+_hc = list(HARD.get("nonblank_any", [])) + list(HARD.get("fp", {}).get("all_nonblank", [])) + ([HARD["gt"]["column"]] if "gt" in HARD else [])
+data_gaps.run(df, m, P, BOOK_INDEX, _hc, f"{OUT}/data_gaps.csv")
+bs.to_csv(f"{OUT}/book_summary.csv", index=False)
+trace.to_csv(f"{OUT}/hierarchy_trace.csv", index=False)
+acc_out.to_csv(f"{OUT}/account_makeup.csv", index=False)
+lock_upload.to_csv(f"{OUT}/fullcast_lock_upload.csv", index=False)
+if _a.iteration: lock_upload.to_csv(f"{OUT}/{_SEGKEY}_{_a.iteration}_fullcast_lock_upload.csv", index=False)
+mixed_list.to_csv(f"{OUT}/mixed_hierarchies_flagged.csv", index=False)
+json.dump(dict(params=P, book_index=BOOK_INDEX, new_books=NEW_BOOKS, region_target_bear=reg_target,
+               region_target_customers=reg_cust_target, incoming_accounts=int(len(inc)), incoming_bear=(inc.groupby("region").bear.sum().to_dict() if len(inc) else {}), checks=checks, invariants=inv,
+               release_info={k: list(v) for k, v in rel_info.items()}), open(f"{OUT}/run_meta.json", "w"), indent=1, default=str)
+print("CHECKS", checks)
+print("INVARIANTS", inv)
+print("REGION TARGETS", {k: round(v) for k, v in reg_target.items()})
+print(bs[["book", "region", "fy27_hierarchies", "forced_total", "hard_total", "soft_needed", "soft_placed", "retained_pct", "max_disruption_pct", "retained_bear_vs_target", "flag_count"]].round(3).to_string())

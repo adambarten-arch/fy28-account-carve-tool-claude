@@ -1,0 +1,10 @@
+# data and run outputs stay out of the repo
+runs/
+test_runs/
+replay_scratch/
+page_data*/
+run[0-9]*/
+*.xlsx
+*.csv
+__pycache__/
+.DS_Store

@@ -1,0 +1,461 @@
+{
+ "rules_version": "lock-rules-2026-10-30",
+ "lock_review_findings": {
+  "Lock not honored": 737,
+  "Locked account fails segment or country (hierarchy lock honored)": 145,
+  "Member of a locked hierarchy sits in a different book": 39,
+  "Data gap: locked account whose parent is outside this segment's books": 5
+ },
+ "params": {
+  "segment_name": "Select US",
+  "book_filter": "SEL_PVT_NA_US",
+  "quebec_book_token": "_QC_",
+  "fy28_segment": "Select",
+  "country": "United States",
+  "retained_target": 0.6,
+  "disruption_cap": 0.4,
+  "bear_band": 0.05,
+  "edge_pct": 0.01,
+  "free_room_flag": 0.15,
+  "pool_ratio_flag": 1.25,
+  "disruption_warn": 0.35,
+  "forced_pct_flag": 0.3,
+  "big_hier_pct": 0.25,
+  "cust_dev_flag": 0.15,
+  "cust_threshold": 100,
+  "fp_cutoff": "05/01/2026",
+  "ranking": "stratified",
+  "include_new_books_in_target": true,
+  "balance_excludes_quebec_parent": false,
+  "quebec_soft_lock_in_qc_books": false,
+  "include_incoming_in_target": true,
+  "quebec_exception": false,
+  "customer_rule": "aggregated",
+  "_rules_version": "lock-rules-2026-10-30",
+  "_segment_file": "sel_us.json",
+  "_iteration": "run1",
+  "_overrides": []
+ },
+ "book_index": {
+  "SEL_PVT_NA_US_4000": "TOLA",
+  "SEL_PVT_NA_US_4001": "Southeast",
+  "SEL_PVT_NA_US_4002": "TOLA",
+  "SEL_PVT_NA_US_4003": "TOLA",
+  "SEL_PVT_NA_US_4004": "TOLA",
+  "SEL_PVT_NA_US_4005": "Midwest",
+  "SEL_PVT_NA_US_4006": "West",
+  "SEL_PVT_NA_US_4007": "West",
+  "SEL_PVT_NA_US_4008": "Midwest",
+  "SEL_PVT_NA_US_4009": "Midwest",
+  "SEL_PVT_NA_US_4010": "Midwest",
+  "SEL_PVT_NA_US_4011": "West",
+  "SEL_PVT_NA_US_4012": "Southeast",
+  "SEL_PVT_NA_US_4013": "Southeast",
+  "SEL_PVT_NA_US_4014": "Southeast",
+  "SEL_PVT_NA_US_4015": "Southeast",
+  "SEL_PVT_NA_US_4016": "Midwest",
+  "SEL_PVT_NA_US_4017": "TOLA",
+  "SEL_PVT_NA_US_4018": "Southeast",
+  "SEL_PVT_NA_US_4019": "Northeast",
+  "SEL_PVT_NA_US_4020": "Midwest",
+  "SEL_PVT_NA_US_4021": "Southeast",
+  "SEL_PVT_NA_US_4022": "West",
+  "SEL_PVT_NA_US_4023": "Midwest",
+  "SEL_PVT_NA_US_4024": "Midwest",
+  "SEL_PVT_NA_US_4025": "Midwest",
+  "SEL_PVT_NA_US_4026": "Midwest",
+  "SEL_PVT_NA_US_4027": "Northeast",
+  "SEL_PVT_NA_US_4028": "Northeast",
+  "SEL_PVT_NA_US_4029": "West",
+  "SEL_PVT_NA_US_4030": "Southeast",
+  "SEL_PVT_NA_US_4031": "Northeast",
+  "SEL_PVT_NA_US_4032": "Midwest",
+  "SEL_PVT_NA_US_4033": "TOLA",
+  "SEL_PVT_NA_US_4034": "Northeast",
+  "SEL_PVT_NA_US_4035": "TOLA",
+  "SEL_PVT_NA_US_4036": "TOLA",
+  "SEL_PVT_NA_US_4037": "West",
+  "SEL_PVT_NA_US_4038": "TOLA",
+  "SEL_PVT_NA_US_4039": "TOLA",
+  "SEL_PVT_NA_US_4040": "Midwest",
+  "SEL_PVT_NA_US_4041": "Southeast",
+  "SEL_PVT_NA_US_4042": "Southeast",
+  "SEL_PVT_NA_US_4043": "Southeast",
+  "SEL_PVT_NA_US_4044": "West",
+  "SEL_PVT_NA_US_4045": "Northeast",
+  "SEL_PVT_NA_US_4046": "Northeast",
+  "SEL_PVT_NA_US_4047": "Northeast",
+  "SEL_PVT_NA_US_4048": "Northeast",
+  "SEL_PVT_NA_US_4056": "Midwest",
+  "SEL_PVT_NA_US_4057": "Northeast",
+  "SEL_PVT_NA_US_4058": "Northeast",
+  "SEL_PVT_NA_US_4059": "Northeast",
+  "SEL_PVT_NA_US_4060": "Northeast",
+  "SEL_PVT_NA_US_4061": "Northeast",
+  "SEL_PVT_NA_US_4062": "Southeast",
+  "SEL_PVT_NA_US_4063": "TOLA",
+  "SEL_PVT_NA_US_4064": "TOLA",
+  "SEL_PVT_NA_US_4065": "West"
+ },
+ "new_books": [
+  "SEL_PVT_NA_US_4056",
+  "SEL_PVT_NA_US_4057",
+  "SEL_PVT_NA_US_4058",
+  "SEL_PVT_NA_US_4059",
+  "SEL_PVT_NA_US_4060",
+  "SEL_PVT_NA_US_4061",
+  "SEL_PVT_NA_US_4062",
+  "SEL_PVT_NA_US_4063",
+  "SEL_PVT_NA_US_4064",
+  "SEL_PVT_NA_US_4065"
+ ],
+ "region_target_bear": {
+  "Midwest": 1223693.1669230768,
+  "Northeast": 1071903.5764285715,
+  "Southeast": 1190394.5841666667,
+  "TOLA": 1050307.3208333335,
+  "West": 1252921.76
+ },
+ "region_target_customers": {
+  "Midwest": 12.076923076923077,
+  "Northeast": 7.642857142857143,
+  "Southeast": 9.166666666666666,
+  "TOLA": 10.916666666666666,
+  "West": 12.875
+ },
+ "incoming_accounts": 355,
+ "incoming_bear": {
+  "Midwest": 726639.03,
+  "Northeast": 920632.13,
+  "Southeast": 213674.0,
+  "TOLA": 339125.56,
+  "West": 461075.97
+ },
+ "checks": [],
+ "invariants": [
+  [
+   "hierarchies total",
+   892
+  ],
+  [
+   "no hierarchy both forced and hard",
+   0
+  ],
+  [
+   "soft locks only on eligible",
+   0
+  ],
+  [
+   "Quebec hierarchies soft-locked in non-QC books",
+   0
+  ],
+  [
+   "books under 60% retained (excl. new)",
+   6
+  ],
+  [
+   "books with max disruption above 40%",
+   6
+  ],
+  [
+   "honored locks on a parent that fails segment/country (must be 0)",
+   0
+  ]
+ ],
+ "release_info": {
+  "SEL_PVT_NA_US_4000": [
+   966817.5931249994,
+   3,
+   537973.86,
+   3
+  ],
+  "SEL_PVT_NA_US_4001": [
+   906060.6666249998,
+   2,
+   276262.25,
+   2
+  ],
+  "SEL_PVT_NA_US_4002": [
+   1294894.6831249993,
+   3,
+   416226.69999999995,
+   3
+  ],
+  "SEL_PVT_NA_US_4003": [
+   0.0,
+   0,
+   0.0,
+   0
+  ],
+  "SEL_PVT_NA_US_4004": [
+   478458.8531249997,
+   1,
+   505426.57,
+   3
+  ],
+  "SEL_PVT_NA_US_4005": [
+   0.0,
+   0,
+   0.0,
+   0
+  ],
+  "SEL_PVT_NA_US_4006": [
+   27019.081999999704,
+   1,
+   253468.48,
+   5
+  ],
+  "SEL_PVT_NA_US_4007": [
+   135576.96200000006,
+   1,
+   170845.06,
+   5
+  ],
+  "SEL_PVT_NA_US_4008": [
+   0.0,
+   0,
+   0.0,
+   0
+  ],
+  "SEL_PVT_NA_US_4009": [
+   1021549.5247307695,
+   1,
+   1048272.68,
+   6
+  ],
+  "SEL_PVT_NA_US_4010": [
+   0.0,
+   0,
+   0.0,
+   0
+  ],
+  "SEL_PVT_NA_US_4011": [
+   0.0,
+   0,
+   0.0,
+   0
+  ],
+  "SEL_PVT_NA_US_4012": [
+   209818.7366249999,
+   0,
+   0.0,
+   0
+  ],
+  "SEL_PVT_NA_US_4013": [
+   270559.6466249998,
+   1,
+   335220.12,
+   3
+  ],
+  "SEL_PVT_NA_US_4014": [
+   336156.07662499975,
+   3,
+   360385.62,
+   3
+  ],
+  "SEL_PVT_NA_US_4015": [
+   0.0,
+   0,
+   0.0,
+   0
+  ],
+  "SEL_PVT_NA_US_4016": [
+   0.0,
+   0,
+   0.0,
+   0
+  ],
+  "SEL_PVT_NA_US_4017": [
+   0.0,
+   0,
+   0.0,
+   0
+  ],
+  "SEL_PVT_NA_US_4018": [
+   0.0,
+   0,
+   0.0,
+   0
+  ],
+  "SEL_PVT_NA_US_4019": [
+   76153.29474999965,
+   0,
+   0.0,
+   0
+  ],
+  "SEL_PVT_NA_US_4020": [
+   770767.6947307694,
+   3,
+   781312.6499999999,
+   4
+  ],
+  "SEL_PVT_NA_US_4021": [
+   0.0,
+   0,
+   0.0,
+   0
+  ],
+  "SEL_PVT_NA_US_4022": [
+   138565.41199999978,
+   2,
+   103848.9,
+   2
+  ],
+  "SEL_PVT_NA_US_4023": [
+   0.0,
+   0,
+   0.0,
+   0
+  ],
+  "SEL_PVT_NA_US_4024": [
+   132698.03473076923,
+   2,
+   152567.85,
+   6
+  ],
+  "SEL_PVT_NA_US_4025": [
+   0.0,
+   0,
+   0.0,
+   0
+  ],
+  "SEL_PVT_NA_US_4026": [
+   0.0,
+   0,
+   0.0,
+   0
+  ],
+  "SEL_PVT_NA_US_4027": [
+   0.0,
+   0,
+   0.0,
+   0
+  ],
+  "SEL_PVT_NA_US_4028": [
+   355777.23475000006,
+   2,
+   119355.94,
+   2
+  ],
+  "SEL_PVT_NA_US_4029": [
+   26726.9719999996,
+   1,
+   393617.76,
+   3
+  ],
+  "SEL_PVT_NA_US_4030": [
+   483695.6766249996,
+   3,
+   469189.82,
+   3
+  ],
+  "SEL_PVT_NA_US_4031": [
+   603934.6747499998,
+   5,
+   489584.4799999999,
+   5
+  ],
+  "SEL_PVT_NA_US_4032": [
+   662891.2347307694,
+   3,
+   407558.5,
+   3
+  ],
+  "SEL_PVT_NA_US_4033": [
+   0.0,
+   0,
+   0.0,
+   0
+  ],
+  "SEL_PVT_NA_US_4034": [
+   796274.9847499998,
+   5,
+   644648.7800000001,
+   5
+  ],
+  "SEL_PVT_NA_US_4035": [
+   0.0,
+   0,
+   0.0,
+   0
+  ],
+  "SEL_PVT_NA_US_4036": [
+   0.0,
+   0,
+   0.0,
+   0
+  ],
+  "SEL_PVT_NA_US_4037": [
+   0.0,
+   0,
+   0.0,
+   0
+  ],
+  "SEL_PVT_NA_US_4038": [
+   227836.73312499956,
+   1,
+   497631.04,
+   2
+  ],
+  "SEL_PVT_NA_US_4039": [
+   73791.00312499958,
+   1,
+   311831.05,
+   3
+  ],
+  "SEL_PVT_NA_US_4040": [
+   48234.02473076922,
+   1,
+   326879.79,
+   5
+  ],
+  "SEL_PVT_NA_US_4041": [
+   89157.93662499986,
+   1,
+   107637.62,
+   1
+  ],
+  "SEL_PVT_NA_US_4042": [
+   0.0,
+   0,
+   0.0,
+   0
+  ],
+  "SEL_PVT_NA_US_4043": [
+   0.0,
+   0,
+   0.0,
+   0
+  ],
+  "SEL_PVT_NA_US_4044": [
+   357298.0419999999,
+   4,
+   142163.02,
+   4
+  ],
+  "SEL_PVT_NA_US_4045": [
+   1542354.2847499999,
+   2,
+   189305.76,
+   2
+  ],
+  "SEL_PVT_NA_US_4046": [
+   0.0,
+   0,
+   0.0,
+   0
+  ],
+  "SEL_PVT_NA_US_4047": [
+   887521.9047499995,
+   2,
+   1225924.3399999999,
+   3
+  ],
+  "SEL_PVT_NA_US_4048": [
+   833917.2347499996,
+   2,
+   1002693.46,
+   2
+  ]
+ }
+}

@@ -1,0 +1,111 @@
+{
+ "segment_label": "Enterprise Mexico",
+ "_notes": "SEGMENT SPECIFIC: ENT MX. Segment test is Enterprise 1 + Enterprise 2. Hard lock = any non-blank in column 'Hard Lock: ENT_MX' (new export). Fullcast node: FY28 Master Carve > All Companies > NA > MX > Select (corrected Oct 29; not FY28Test_GeoVert).",
+ "params": {
+  "segment_name": "Enterprise Mexico",
+  "book_filter": "ENT_PVT_NA_MX",
+  "quebec_book_token": "_QC_",
+  "fy28_segment": "Enterprise 1|Enterprise 2",
+  "country": "Mexico",
+  "retained_target": 0.6,
+  "disruption_cap": 0.4,
+  "bear_band": 0.05,
+  "edge_pct": 0.01,
+  "free_room_flag": 0.15,
+  "pool_ratio_flag": 1.25,
+  "disruption_warn": 0.35,
+  "forced_pct_flag": 0.3,
+  "big_hier_pct": 0.25,
+  "cust_dev_flag": 0.15,
+  "cust_threshold": 100,
+  "fp_cutoff": "05/01/2026",
+  "ranking": "stratified",
+  "include_new_books_in_target": true,
+  "balance_excludes_quebec_parent": false,
+  "quebec_soft_lock_in_qc_books": false,
+  "include_incoming_in_target": true,
+  "quebec_exception": false,
+  "customer_rule": "aggregated"
+ },
+ "book_index": {
+  "ENT_PVT_NA_MX_4003": "Mexico City",
+  "ENT_PVT_NA_MX_4005": "Mexico City",
+  "ENT_PVT_NA_MX_4007": "Northeast",
+  "ENT_PVT_NA_MX_4008": "Mexico City",
+  "ENT_PVT_NA_MX_4009": "Mexico City",
+  "ENT_PVT_NA_MX_4012": "Mexico City",
+  "ENT_PVT_NA_MX_4000": "Northeast",
+  "ENT_PVT_NA_MX_4001": "Northeast",
+  "ENT_PVT_NA_MX_4006": "Northeast",
+  "ENT_PVT_NA_MX_4010": "Northeast",
+  "ENT_PVT_NA_MX_4013": "Northeast",
+  "ENT_PVT_NA_MX_4002": "West",
+  "ENT_PVT_NA_MX_4014": "West",
+  "ENT_PVT_NA_MX_4004": "Southeast",
+  "ENT_PVT_NA_MX_4015": "Southeast"
+ },
+ "new_books": [
+  "ENT_PVT_NA_MX_4013",
+  "ENT_PVT_NA_MX_4014",
+  "ENT_PVT_NA_MX_4015"
+ ],
+ "hard_lock_rules": {
+  "_note": "Lock rules 2026-10-30: the hard locks are the non-blank values of these DBX column(s); empty, whitespace and 0 are not locks. Segment and country take precedence over a lock. Older settings (gt/fp/nonblank_any) run the legacy rules; see segments/*_pre_lockrules_backup.json.",
+  "columns": [
+   "Hard Lock: ENT_MX"
+  ]
+ },
+ "fullcast": {
+  "plan": "FY28 Master Carve c94f62db-c942-4dca-bcc9-5e18d06804cf",
+  "select_node": "15c14de7-7a8c-44a8-a26e-ea36dd567f40",
+  "regions": {
+   "Mexico City": "c6c3c3ed-cf16-4f69-8a0b-1981075372c7",
+   "Northeast": "2997b9a3-0683-46b0-8185-c46582df5d3b",
+   "Southeast": "ba5b71bb-aaf7-4f87-9220-5faa141b2c66",
+   "West": "f2986f94-7ea3-4fe1-adbe-2a7900e0561e"
+  },
+  "book_nodes": {
+   "ENT_PVT_NA_MX_4003": "0b71db97-ba11-4246-91d0-3fcbbfa9aa28",
+   "ENT_PVT_NA_MX_4005": "90987bcb-5c60-4bd2-a248-5bf5fd34fc67",
+   "ENT_PVT_NA_MX_4007": "aff029a6-93f3-4671-9e6c-66bce801664a",
+   "ENT_PVT_NA_MX_4008": "10538931-6815-4a20-9591-ddbba9d03f0e",
+   "ENT_PVT_NA_MX_4009": "22f1951b-9560-42c9-958b-976ef8038fb1",
+   "ENT_PVT_NA_MX_4012": "67298954-04d8-47ea-ae7a-0d9f0679be99",
+   "ENT_PVT_NA_MX_4000": "2626f55a-4334-405b-bcb1-52903e47ab2f",
+   "ENT_PVT_NA_MX_4001": "67f2d97d-65a1-464f-ba3c-b6730415ed52",
+   "ENT_PVT_NA_MX_4006": "3d0897fd-d12f-401f-b1f4-16b2007c525c",
+   "ENT_PVT_NA_MX_4010": "0222f946-efc4-448e-afb2-8fc332eff386",
+   "ENT_PVT_NA_MX_4013": "a843f7e5-3b4d-4843-96dd-322804f8739f",
+   "ENT_PVT_NA_MX_4004": "03a06671-12d4-4c6c-98a0-cd14596dc94e",
+   "ENT_PVT_NA_MX_4015": "f4ff5df9-0c1b-4f00-9041-92c702b3e5ba",
+   "ENT_PVT_NA_MX_4002": "2a8ddef2-dc92-44b2-9b87-2680c6fe38d2",
+   "ENT_PVT_NA_MX_4014": "0ee17215-f6d8-4f6b-90d8-379474a7c0d5"
+  },
+  "unassigned_nodes": {
+   "Mexico City": "40234167-b63c-417c-978f-89efbc696dc1",
+   "Northeast": "992bd667-8c9e-4e00-b217-731eafaf30f4",
+   "Southeast": "0cc1cb8a-a17a-40e5-974d-8ca6b9cc69b4",
+   "West": "cb3632f8-9532-4dc1-b4a2-62a074dd1389"
+  },
+  "audit_metrics": {
+   "_note": "Audit (Step 6) reads these Fullcast metrics per book node with data_state proposed. Check this block before every audit; do not pick a metric from memory.",
+   "bear": {
+    "id": "178a632f-3a34-49d8-a9ab-a76d9bb1abc5",
+    "name": "FY28 Bear Hierarchy Agg"
+   },
+   "accounts": {
+    "id": "ab7d5ac8-0543-43bc-bef9-eab2514c5825",
+    "name": "# of Accounts"
+   },
+   "not_for_audit": {
+    "136029da-7e0c-47a0-84d0-b4011b156bc2": "[ASA] BEAR sums the per-account BEAR field and reads 4 to 10 times too high for a book node; do not use."
+   }
+  }
+ },
+ "other_lock_columns": [
+  "Hard Lock: MM_US_PVT",
+  "Hard Lock: COR_US_PVT",
+  "Hard Lock: MM_CA_PVT",
+  "Hard Lock: MM_MX_PVT"
+ ]
+}

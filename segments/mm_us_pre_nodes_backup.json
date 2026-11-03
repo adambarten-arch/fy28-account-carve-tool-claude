@@ -1,0 +1,2888 @@
+{
+ "segment_label": "Mid-Market United States",
+ "_notes": "SEGMENT SPECIFIC: MM US. Created Nov 3 from the Book Index_2Nov tab and DBX_2Nov. Balances BEAR and customers per CELL (vertical x region), 15 cells. A book's cell = Change: Vertical / Change: Region when filled (any book type), else its current archetype and region. A hierarchy's vertical = DBX column M 'AI Model Industry Archetype' on the ULTIMATE PARENT, exactly Transportation, Construction or Field Services; any other value = left-out hierarchy (no vertical, no cell, never soft-locked, still honors a hard lock, flagged; parking lot, needs review). Hard locks = only 'FY28 Lock: GT' and 'FY28 Lock: FP' in 'Hard Lock: MM_US_PVT'. Soft-lock tie-break: customer share, then geo and vertical aligned, then geo aligned, then vertical aligned. Disruption 50%, retained target 50%, BEAR band 5%. Book nodes in Fullcast are not set yet (fill under fullcast before the first push). new_books = books with no accounts in the DBX file used to build this file.",
+ "params": {
+  "segment_name": "MM US",
+  "book_filter": "MM_PVT_NA_US",
+  "quebec_book_token": "_QC_",
+  "fy28_segment": "Mid-Market",
+  "country": "United States",
+  "retained_target": 0.5,
+  "disruption_cap": 0.5,
+  "bear_band": 0.05,
+  "edge_pct": 0.01,
+  "free_room_flag": 0.15,
+  "pool_ratio_flag": 1.25,
+  "disruption_warn": 0.35,
+  "forced_pct_flag": 0.3,
+  "big_hier_pct": 0.25,
+  "cust_dev_flag": 0.15,
+  "cust_threshold": 100,
+  "fp_cutoff": "05/01/2026",
+  "ranking": "stratified",
+  "include_new_books_in_target": true,
+  "balance_excludes_quebec_parent": false,
+  "quebec_soft_lock_in_qc_books": false,
+  "include_incoming_in_target": true,
+  "quebec_exception": false,
+  "customer_rule": "aggregated"
+ },
+ "balancing_metrics": [
+  "Aggregated BEAR per cell",
+  "Aggregate customer count per cell"
+ ],
+ "verticals": {
+  "source_column": "AI Model Industry Archetype",
+  "values": [
+   "Transportation",
+   "Construction",
+   "Field Services"
+  ],
+  "stop_on_raw_values": [
+   "Passenger Transit",
+   "Rental and leasing services"
+  ],
+  "_note": "Upstream formula already maps Passenger Transit to Transportation and Rental and leasing services to Construction; a raw value here means the export skipped it and the run stops.",
+  "tiebreak": [
+   "customer_share",
+   "geo_and_vertical_aligned",
+   "geo_aligned",
+   "vertical_aligned",
+   "window_centre"
+  ]
+ },
+ "book_index": {
+  "MM_PVT_NA_US_2000": "TOLA",
+  "MM_PVT_NA_US_2001": "TOLA",
+  "MM_PVT_NA_US_2002": "TOLA",
+  "MM_PVT_NA_US_2003": "Midwest",
+  "MM_PVT_NA_US_2004": "TOLA",
+  "MM_PVT_NA_US_2005": "TOLA",
+  "MM_PVT_NA_US_2006": "TOLA",
+  "MM_PVT_NA_US_2007": "TOLA",
+  "MM_PVT_NA_US_2008": "TOLA",
+  "MM_PVT_NA_US_2009": "TOLA",
+  "MM_PVT_NA_US_2010": "TOLA",
+  "MM_PVT_NA_US_2011": "West",
+  "MM_PVT_NA_US_2012": "West",
+  "MM_PVT_NA_US_2013": "West",
+  "MM_PVT_NA_US_2014": "West",
+  "MM_PVT_NA_US_2015": "West",
+  "MM_PVT_NA_US_2016": "West",
+  "MM_PVT_NA_US_2017": "West",
+  "MM_PVT_NA_US_2018": "West",
+  "MM_PVT_NA_US_2019": "Midwest",
+  "MM_PVT_NA_US_2020": "Northeast",
+  "MM_PVT_NA_US_2021": "Southeast",
+  "MM_PVT_NA_US_2022": "Southeast",
+  "MM_PVT_NA_US_2023": "Southeast",
+  "MM_PVT_NA_US_2024": "Northeast",
+  "MM_PVT_NA_US_2025": "Southeast",
+  "MM_PVT_NA_US_2026": "Southeast",
+  "MM_PVT_NA_US_2027": "Southeast",
+  "MM_PVT_NA_US_2028": "Northeast",
+  "MM_PVT_NA_US_2029": "Southeast",
+  "MM_PVT_NA_US_2030": "Southeast",
+  "MM_PVT_NA_US_2031": "Northeast",
+  "MM_PVT_NA_US_2032": "Southeast",
+  "MM_PVT_NA_US_2033": "Southeast",
+  "MM_PVT_NA_US_2034": "Southeast",
+  "MM_PVT_NA_US_2035": "Northeast",
+  "MM_PVT_NA_US_2036": "Southeast",
+  "MM_PVT_NA_US_2037": "Southeast",
+  "MM_PVT_NA_US_2038": "TOLA",
+  "MM_PVT_NA_US_2039": "Midwest",
+  "MM_PVT_NA_US_2040": "Midwest",
+  "MM_PVT_NA_US_2041": "Midwest",
+  "MM_PVT_NA_US_2042": "Midwest",
+  "MM_PVT_NA_US_2043": "Midwest",
+  "MM_PVT_NA_US_2044": "Midwest",
+  "MM_PVT_NA_US_2045": "Midwest",
+  "MM_PVT_NA_US_2046": "Midwest",
+  "MM_PVT_NA_US_2047": "Southeast",
+  "MM_PVT_NA_US_2048": "Southeast",
+  "MM_PVT_NA_US_2049": "Southeast",
+  "MM_PVT_NA_US_2050": "Southeast",
+  "MM_PVT_NA_US_2051": "Southeast",
+  "MM_PVT_NA_US_2052": "Southeast",
+  "MM_PVT_NA_US_2053": "Southeast",
+  "MM_PVT_NA_US_2054": "TOLA",
+  "MM_PVT_NA_US_2055": "TOLA",
+  "MM_PVT_NA_US_2056": "TOLA",
+  "MM_PVT_NA_US_2057": "TOLA",
+  "MM_PVT_NA_US_2058": "Midwest",
+  "MM_PVT_NA_US_2059": "TOLA",
+  "MM_PVT_NA_US_2060": "Midwest",
+  "MM_PVT_NA_US_2061": "TOLA",
+  "MM_PVT_NA_US_2062": "Northeast",
+  "MM_PVT_NA_US_2063": "Midwest",
+  "MM_PVT_NA_US_2064": "Northeast",
+  "MM_PVT_NA_US_2065": "Southeast",
+  "MM_PVT_NA_US_2066": "Northeast",
+  "MM_PVT_NA_US_2067": "Northeast",
+  "MM_PVT_NA_US_2068": "Southeast",
+  "MM_PVT_NA_US_2069": "Northeast",
+  "MM_PVT_NA_US_2070": "Northeast",
+  "MM_PVT_NA_US_2071": "Northeast",
+  "MM_PVT_NA_US_2072": "Midwest",
+  "MM_PVT_NA_US_2073": "Northeast",
+  "MM_PVT_NA_US_2074": "Southeast",
+  "MM_PVT_NA_US_2075": "Northeast",
+  "MM_PVT_NA_US_2076": "Northeast",
+  "MM_PVT_NA_US_2077": "Northeast",
+  "MM_PVT_NA_US_2078": "Northeast",
+  "MM_PVT_NA_US_2079": "Midwest",
+  "MM_PVT_NA_US_2080": "Midwest",
+  "MM_PVT_NA_US_2081": "Midwest",
+  "MM_PVT_NA_US_2082": "Midwest",
+  "MM_PVT_NA_US_2083": "Midwest",
+  "MM_PVT_NA_US_2084": "Midwest",
+  "MM_PVT_NA_US_2085": "TOLA",
+  "MM_PVT_NA_US_2086": "Midwest",
+  "MM_PVT_NA_US_2087": "TOLA",
+  "MM_PVT_NA_US_2088": "West",
+  "MM_PVT_NA_US_2089": "TOLA",
+  "MM_PVT_NA_US_2090": "West",
+  "MM_PVT_NA_US_2091": "West",
+  "MM_PVT_NA_US_2092": "West",
+  "MM_PVT_NA_US_2093": "Midwest",
+  "MM_PVT_NA_US_2094": "West",
+  "MM_PVT_NA_US_2095": "Midwest",
+  "MM_PVT_NA_US_2096": "West",
+  "MM_PVT_NA_US_2097": "West",
+  "MM_PVT_NA_US_2098": "West",
+  "MM_PVT_NA_US_2099": "West",
+  "MM_PVT_NA_US_2100": "TOLA",
+  "MM_PVT_NA_US_2101": "TOLA",
+  "MM_PVT_NA_US_2102": "West",
+  "MM_PVT_NA_US_2103": "West",
+  "MM_PVT_NA_US_2104": "Midwest",
+  "MM_PVT_NA_US_2105": "West",
+  "MM_PVT_NA_US_2106": "TOLA",
+  "MM_PVT_NA_US_2107": "TOLA",
+  "MM_PVT_NA_US_2108": "West",
+  "MM_PVT_NA_US_2109": "TOLA",
+  "MM_PVT_NA_US_2110": "TOLA",
+  "MM_PVT_NA_US_2111": "TOLA",
+  "MM_PVT_NA_US_2112": "TOLA",
+  "MM_PVT_NA_US_2113": "TOLA",
+  "MM_PVT_NA_US_2114": "TOLA",
+  "MM_PVT_NA_US_2115": "West",
+  "MM_PVT_NA_US_2116": "TOLA",
+  "MM_PVT_NA_US_2117": "TOLA",
+  "MM_PVT_NA_US_2118": "TOLA",
+  "MM_PVT_NA_US_2119": "TOLA",
+  "MM_PVT_NA_US_2120": "TOLA",
+  "MM_PVT_NA_US_2121": "TOLA",
+  "MM_PVT_NA_US_2122": "TOLA",
+  "MM_PVT_NA_US_2123": "TOLA",
+  "MM_PVT_NA_US_2124": "TOLA",
+  "MM_PVT_NA_US_2125": "Midwest",
+  "MM_PVT_NA_US_2126": "TOLA",
+  "MM_PVT_NA_US_2127": "Midwest",
+  "MM_PVT_NA_US_2128": "TOLA",
+  "MM_PVT_NA_US_2129": "Midwest",
+  "MM_PVT_NA_US_2130": "TOLA",
+  "MM_PVT_NA_US_2131": "Northeast",
+  "MM_PVT_NA_US_2132": "Midwest",
+  "MM_PVT_NA_US_2133": "Southeast",
+  "MM_PVT_NA_US_2134": "Northeast",
+  "MM_PVT_NA_US_2135": "Southeast",
+  "MM_PVT_NA_US_2136": "Southeast",
+  "MM_PVT_NA_US_2137": "Midwest",
+  "MM_PVT_NA_US_2138": "Southeast",
+  "MM_PVT_NA_US_2139": "Southeast",
+  "MM_PVT_NA_US_2140": "Northeast",
+  "MM_PVT_NA_US_2141": "Northeast",
+  "MM_PVT_NA_US_2142": "Southeast",
+  "MM_PVT_NA_US_2143": "TOLA",
+  "MM_PVT_NA_US_2144": "West",
+  "MM_PVT_NA_US_2145": "West",
+  "MM_PVT_NA_US_2146": "TOLA",
+  "MM_PVT_NA_US_2147": "Midwest",
+  "MM_PVT_NA_US_2148": "TOLA",
+  "MM_PVT_NA_US_2149": "Midwest",
+  "MM_PVT_NA_US_2150": "Northeast",
+  "MM_PVT_NA_US_2151": "Northeast",
+  "MM_PVT_NA_US_2152": "Southeast",
+  "MM_PVT_NA_US_2153": "Southeast",
+  "MM_PVT_NA_US_2154": "Northeast",
+  "MM_PVT_NA_US_2155": "Southeast",
+  "MM_PVT_NA_US_2156": "Southeast",
+  "MM_PVT_NA_US_2157": "Northeast",
+  "MM_PVT_NA_US_2158": "Southeast",
+  "MM_PVT_NA_US_2159": "Southeast",
+  "MM_PVT_NA_US_2160": "Northeast",
+  "MM_PVT_NA_US_2161": "Midwest",
+  "MM_PVT_NA_US_2162": "Southeast",
+  "MM_PVT_NA_US_2163": "Midwest",
+  "MM_PVT_NA_US_2164": "Northeast",
+  "MM_PVT_NA_US_2165": "Southeast",
+  "MM_PVT_NA_US_2166": "Southeast",
+  "MM_PVT_NA_US_2167": "Northeast",
+  "MM_PVT_NA_US_2168": "Northeast",
+  "MM_PVT_NA_US_2169": "Northeast",
+  "MM_PVT_NA_US_2170": "Southeast",
+  "MM_PVT_NA_US_2171": "Northeast",
+  "MM_PVT_NA_US_2172": "Northeast",
+  "MM_PVT_NA_US_2173": "Northeast",
+  "MM_PVT_NA_US_2174": "Southeast",
+  "MM_PVT_NA_US_2175": "Northeast",
+  "MM_PVT_NA_US_2176": "Midwest",
+  "MM_PVT_NA_US_2177": "Northeast",
+  "MM_PVT_NA_US_2178": "Southeast",
+  "MM_PVT_NA_US_2179": "Southeast",
+  "MM_PVT_NA_US_2180": "TOLA",
+  "MM_PVT_NA_US_2181": "Midwest",
+  "MM_PVT_NA_US_2182": "Northeast",
+  "MM_PVT_NA_US_2183": "Midwest",
+  "MM_PVT_NA_US_2184": "Midwest",
+  "MM_PVT_NA_US_2185": "Midwest",
+  "MM_PVT_NA_US_2186": "Midwest",
+  "MM_PVT_NA_US_2187": "Midwest",
+  "MM_PVT_NA_US_2188": "Midwest",
+  "MM_PVT_NA_US_2189": "Midwest",
+  "MM_PVT_NA_US_2190": "Midwest",
+  "MM_PVT_NA_US_2191": "Midwest",
+  "MM_PVT_NA_US_2192": "Midwest",
+  "MM_PVT_NA_US_2193": "Midwest",
+  "MM_PVT_NA_US_2194": "Midwest",
+  "MM_PVT_NA_US_2195": "Midwest",
+  "MM_PVT_NA_US_2196": "West",
+  "MM_PVT_NA_US_2197": "Midwest",
+  "MM_PVT_NA_US_2198": "Midwest",
+  "MM_PVT_NA_US_2199": "Midwest",
+  "MM_PVT_NA_US_2200": "West",
+  "MM_PVT_NA_US_2201": "TOLA",
+  "MM_PVT_NA_US_2202": "TOLA",
+  "MM_PVT_NA_US_2203": "Midwest",
+  "MM_PVT_NA_US_2204": "Midwest",
+  "MM_PVT_NA_US_2205": "Northeast",
+  "MM_PVT_NA_US_2206": "Southeast",
+  "MM_PVT_NA_US_2207": "TOLA",
+  "MM_PVT_NA_US_2208": "Midwest",
+  "MM_PVT_NA_US_2209": "Midwest",
+  "MM_PVT_NA_US_2210": "TOLA",
+  "MM_PVT_NA_US_2211": "West",
+  "MM_PVT_NA_US_2212": "West",
+  "MM_PVT_NA_US_2213": "West",
+  "MM_PVT_NA_US_2214": "West",
+  "MM_PVT_NA_US_2215": "West",
+  "MM_PVT_NA_US_2216": "West",
+  "MM_PVT_NA_US_2217": "West",
+  "MM_PVT_NA_US_2218": "West",
+  "MM_PVT_NA_US_2219": "West",
+  "MM_PVT_NA_US_2220": "West",
+  "MM_PVT_NA_US_2221": "Midwest",
+  "MM_PVT_NA_US_2222": "West",
+  "MM_PVT_NA_US_2223": "Midwest",
+  "MM_PVT_NA_US_2224": "Midwest",
+  "MM_PVT_NA_US_2225": "Midwest",
+  "MM_PVT_NA_US_2226": "Midwest",
+  "MM_PVT_NA_US_2227": "West",
+  "MM_PVT_NA_US_2228": "West",
+  "MM_PVT_NA_US_2229": "Midwest",
+  "MM_PVT_NA_US_2230": "West",
+  "MM_PVT_NA_US_2231": "Southeast",
+  "MM_PVT_NA_US_2232": "Southeast",
+  "MM_PVT_NA_US_2233": "Northeast",
+  "MM_PVT_NA_US_2234": "Southeast",
+  "MM_PVT_NA_US_2235": "Southeast",
+  "MM_PVT_NA_US_2236": "Southeast",
+  "MM_PVT_NA_US_2237": "Midwest",
+  "MM_PVT_NA_US_2238": "TOLA",
+  "MM_PVT_NA_US_2239": "West",
+  "MM_PVT_NA_US_2240": "Midwest",
+  "MM_PVT_NA_US_2241": "TOLA",
+  "MM_PVT_NA_US_2242": "TOLA",
+  "MM_PVT_NA_US_2243": "West",
+  "MM_PVT_NA_US_2244": "West",
+  "MM_PVT_NA_US_2245": "West",
+  "MM_PVT_NA_US_2246": "Midwest",
+  "MM_PVT_NA_US_2247": "Northeast",
+  "MM_PVT_NA_US_2248": "West",
+  "MM_PVT_NA_US_2249": "West",
+  "MM_PVT_NA_US_2250": "West",
+  "MM_PVT_NA_US_2251": "West",
+  "MM_PVT_NA_US_2252": "Midwest",
+  "MM_PVT_NA_US_2253": "West",
+  "MM_PVT_NA_US_2254": "West",
+  "MM_PVT_NA_US_2255": "Northeast",
+  "MM_PVT_NA_US_2256": "Midwest",
+  "MM_PVT_NA_US_2257": "Southeast",
+  "MM_PVT_NA_US_2258": "Northeast",
+  "MM_PVT_NA_US_2259": "West",
+  "MM_PVT_NA_US_2260": "West",
+  "MM_PVT_NA_US_2261": "West",
+  "MM_PVT_NA_US_2262": "West",
+  "MM_PVT_NA_US_2263": "West",
+  "MM_PVT_NA_US_2264": "West",
+  "MM_PVT_NA_US_2265": "West",
+  "MM_PVT_NA_US_2266": "West",
+  "MM_PVT_NA_US_2267": "Midwest",
+  "MM_PVT_NA_US_2268": "West",
+  "MM_PVT_NA_US_2269": "West",
+  "MM_PVT_NA_US_2270": "Northeast",
+  "MM_PVT_NA_US_2271": "TOLA",
+  "MM_PVT_NA_US_2272": "Midwest",
+  "MM_PVT_NA_US_2273": "Northeast",
+  "MM_PVT_NA_US_2274": "TOLA",
+  "MM_PVT_NA_US_2278": "Midwest",
+  "MM_PVT_NA_US_2280": "Midwest",
+  "MM_PVT_NA_US_2282": "Midwest",
+  "MM_PVT_NA_US_2283": "Midwest",
+  "MM_PVT_NA_US_2284": "Midwest",
+  "MM_PVT_NA_US_2285": "Midwest",
+  "MM_PVT_NA_US_2286": "Midwest",
+  "MM_PVT_NA_US_2287": "Midwest",
+  "MM_PVT_NA_US_2288": "Midwest",
+  "MM_PVT_NA_US_2290": "Northeast",
+  "MM_PVT_NA_US_2291": "Northeast",
+  "MM_PVT_NA_US_2292": "Northeast",
+  "MM_PVT_NA_US_2293": "Northeast",
+  "MM_PVT_NA_US_2295": "Southeast",
+  "MM_PVT_NA_US_2296": "Southeast",
+  "MM_PVT_NA_US_2297": "Southeast",
+  "MM_PVT_NA_US_2298": "TOLA",
+  "MM_PVT_NA_US_2299": "TOLA",
+  "MM_PVT_NA_US_2300": "TOLA",
+  "MM_PVT_NA_US_2301": "Midwest",
+  "MM_PVT_NA_US_2302": "TOLA",
+  "MM_PVT_NA_US_2303": "Midwest",
+  "MM_PVT_NA_US_2305": "West",
+  "MM_PVT_NA_US_2306": "West",
+  "MM_PVT_NA_US_2307": "West",
+  "MM_PVT_NA_US_2308": "West",
+  "MM_PVT_NA_US_2309": "West",
+  "MM_PVT_NA_US_2310": "West",
+  "MM_PVT_NA_US_2312": "West",
+  "MM_PVT_NA_US_2313": "West",
+  "MM_PVT_NA_US_2314": "West",
+  "MM_PVT_NA_US_2315": "West"
+ },
+ "book_cells": {
+  "MM_PVT_NA_US_2000": {
+   "vertical": "Construction",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "TOLA",
+   "type": "Secondary: Overcarve"
+  },
+  "MM_PVT_NA_US_2001": {
+   "vertical": "Field Services",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2002": {
+   "vertical": "Field Services",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2003": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": true,
+   "current_vertical": "Field Services",
+   "current_region": "TOLA",
+   "type": "Secondary: Churn"
+  },
+  "MM_PVT_NA_US_2004": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2005": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2006": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "Secondary: LOA"
+  },
+  "MM_PVT_NA_US_2007": {
+   "vertical": "Construction",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2008": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "Secondary: LOA"
+  },
+  "MM_PVT_NA_US_2009": {
+   "vertical": "Field Services",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2010": {
+   "vertical": "Construction",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2011": {
+   "vertical": "Field Services",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2012": {
+   "vertical": "Field Services",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "West",
+   "type": "Secondary: Churn"
+  },
+  "MM_PVT_NA_US_2013": {
+   "vertical": "Field Services",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "West",
+   "type": "Secondary: Churn"
+  },
+  "MM_PVT_NA_US_2014": {
+   "vertical": "Field Services",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2015": {
+   "vertical": "Field Services",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2016": {
+   "vertical": "Field Services",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "West",
+   "type": "Secondary: LOA"
+  },
+  "MM_PVT_NA_US_2017": {
+   "vertical": "Construction",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2018": {
+   "vertical": "Field Services",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2019": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2020": {
+   "vertical": "Construction",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Northeast",
+   "type": "Secondary: Churn"
+  },
+  "MM_PVT_NA_US_2021": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2022": {
+   "vertical": "Construction",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2023": {
+   "vertical": "Field Services",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2024": {
+   "vertical": "Construction",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2025": {
+   "vertical": "Construction",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2026": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2027": {
+   "vertical": "Construction",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2028": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2029": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2030": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2031": {
+   "vertical": "Construction",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Northeast",
+   "type": "Secondary: LOA"
+  },
+  "MM_PVT_NA_US_2032": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "Secondary: Churn"
+  },
+  "MM_PVT_NA_US_2033": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2034": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "Secondary: Churn"
+  },
+  "MM_PVT_NA_US_2035": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2036": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "Secondary: Churn"
+  },
+  "MM_PVT_NA_US_2037": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "Secondary: Churn"
+  },
+  "MM_PVT_NA_US_2038": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2039": {
+   "vertical": "Field Services",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2040": {
+   "vertical": "Field Services",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2041": {
+   "vertical": "Field Services",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2042": {
+   "vertical": "Field Services",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2043": {
+   "vertical": "Field Services",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2044": {
+   "vertical": "Field Services",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2045": {
+   "vertical": "Construction",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2046": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2047": {
+   "vertical": "Construction",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Southeast",
+   "type": "Secondary: LOA"
+  },
+  "MM_PVT_NA_US_2048": {
+   "vertical": "Construction",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Southeast",
+   "type": "Secondary: Churn"
+  },
+  "MM_PVT_NA_US_2049": {
+   "vertical": "Construction",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2050": {
+   "vertical": "Construction",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2051": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2052": {
+   "vertical": "Construction",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2053": {
+   "vertical": "Construction",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2054": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2055": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2056": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2057": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2058": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2059": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2060": {
+   "vertical": "Construction",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2061": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2062": {
+   "vertical": "Field Services",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2063": {
+   "vertical": "Field Services",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2064": {
+   "vertical": "Field Services",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2065": {
+   "vertical": "Field Services",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2066": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2067": {
+   "vertical": "Field Services",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2068": {
+   "vertical": "Field Services",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2069": {
+   "vertical": "Field Services",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2070": {
+   "vertical": "Field Services",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2071": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2072": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2073": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2074": {
+   "vertical": "Field Services",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2075": {
+   "vertical": "Construction",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2076": {
+   "vertical": "Construction",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2077": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2078": {
+   "vertical": "Construction",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2079": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2080": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2081": {
+   "vertical": "Construction",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Midwest",
+   "type": "Secondary: Churn"
+  },
+  "MM_PVT_NA_US_2082": {
+   "vertical": "Construction",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2083": {
+   "vertical": "Construction",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2084": {
+   "vertical": "Construction",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2085": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2086": {
+   "vertical": "Construction",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2087": {
+   "vertical": "Field Services",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2088": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2089": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2090": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2091": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2092": {
+   "vertical": "Construction",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2093": {
+   "vertical": "Field Services",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2094": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2095": {
+   "vertical": "Field Services",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2096": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2097": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2098": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2099": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2100": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2101": {
+   "vertical": "Field Services",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2102": {
+   "vertical": "Field Services",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2103": {
+   "vertical": "Construction",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2104": {
+   "vertical": "Construction",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2105": {
+   "vertical": "Field Services",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2106": {
+   "vertical": "Construction",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2107": {
+   "vertical": "Construction",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2108": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2109": {
+   "vertical": "Construction",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2110": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2111": {
+   "vertical": "Construction",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2112": {
+   "vertical": "Construction",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2113": {
+   "vertical": "Construction",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2114": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2115": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2116": {
+   "vertical": "Field Services",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2117": {
+   "vertical": "Field Services",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "TOLA",
+   "type": "Secondary: LOA"
+  },
+  "MM_PVT_NA_US_2118": {
+   "vertical": "Field Services",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2119": {
+   "vertical": "Field Services",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2120": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2121": {
+   "vertical": "Field Services",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2122": {
+   "vertical": "Field Services",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2123": {
+   "vertical": "Field Services",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2124": {
+   "vertical": "Field Services",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2125": {
+   "vertical": "Field Services",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2126": {
+   "vertical": "Construction",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2127": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2128": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "Secondary: Churn"
+  },
+  "MM_PVT_NA_US_2129": {
+   "vertical": "Construction",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2130": {
+   "vertical": "Field Services",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2131": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2132": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Secondary: LOA"
+  },
+  "MM_PVT_NA_US_2133": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2134": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2135": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2136": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "Secondary: Churn"
+  },
+  "MM_PVT_NA_US_2137": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2138": {
+   "vertical": "Field Services",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2139": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2140": {
+   "vertical": "Construction",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2141": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2142": {
+   "vertical": "Construction",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2143": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2144": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2145": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2146": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2147": {
+   "vertical": "Field Services",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2148": {
+   "vertical": "Construction",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2149": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2150": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": true,
+   "current_vertical": "Construction",
+   "current_region": "Southeast",
+   "type": "Secondary: Churn"
+  },
+  "MM_PVT_NA_US_2151": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2152": {
+   "vertical": "Construction",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2153": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2154": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2155": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2156": {
+   "vertical": "Field Services",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2157": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2158": {
+   "vertical": "Construction",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2159": {
+   "vertical": "Field Services",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2160": {
+   "vertical": "Construction",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2161": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2162": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2163": {
+   "vertical": "Field Services",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2164": {
+   "vertical": "Field Services",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2165": {
+   "vertical": "Field Services",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2166": {
+   "vertical": "Construction",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2167": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2168": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2169": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2170": {
+   "vertical": "Field Services",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Southeast",
+   "type": "Secondary: Churn"
+  },
+  "MM_PVT_NA_US_2171": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "Secondary: LOA"
+  },
+  "MM_PVT_NA_US_2172": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2173": {
+   "vertical": "Construction",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2174": {
+   "vertical": "Field Services",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2175": {
+   "vertical": "Field Services",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2176": {
+   "vertical": "Construction",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2177": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2178": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2179": {
+   "vertical": "Construction",
+   "region": "Southeast",
+   "changed": true,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "Secondary: Churn"
+  },
+  "MM_PVT_NA_US_2180": {
+   "vertical": "Construction",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2181": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2182": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2183": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2184": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2185": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2186": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2187": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2188": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2189": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2190": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2191": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2192": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2193": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2194": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2195": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2196": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2197": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2198": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2199": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2200": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2201": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2202": {
+   "vertical": "Construction",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "TOLA",
+   "type": "Secondary: Churn"
+  },
+  "MM_PVT_NA_US_2203": {
+   "vertical": "Construction",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2204": {
+   "vertical": "Construction",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2205": {
+   "vertical": "Construction",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2206": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2207": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2208": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2209": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2210": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2211": {
+   "vertical": "Field Services",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "West",
+   "type": "Secondary: Churn"
+  },
+  "MM_PVT_NA_US_2212": {
+   "vertical": "Construction",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2213": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2214": {
+   "vertical": "Field Services",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2215": {
+   "vertical": "Field Services",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2216": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2217": {
+   "vertical": "Field Services",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2218": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2219": {
+   "vertical": "Construction",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2220": {
+   "vertical": "Construction",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "West",
+   "type": "Secondary: LOA"
+  },
+  "MM_PVT_NA_US_2221": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2222": {
+   "vertical": "Field Services",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2223": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2224": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2225": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Secondary: Churn"
+  },
+  "MM_PVT_NA_US_2226": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2227": {
+   "vertical": "Construction",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2228": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2229": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2230": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2231": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "Secondary: Churn"
+  },
+  "MM_PVT_NA_US_2232": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2233": {
+   "vertical": "Field Services",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2234": {
+   "vertical": "Field Services",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2235": {
+   "vertical": "Construction",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2236": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2237": {
+   "vertical": "Construction",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Midwest",
+   "type": "Secondary: Overcarve"
+  },
+  "MM_PVT_NA_US_2238": {
+   "vertical": "Field Services",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "TOLA",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2239": {
+   "vertical": "Construction",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "West",
+   "type": "Secondary: Churn"
+  },
+  "MM_PVT_NA_US_2240": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Secondary: Churn"
+  },
+  "MM_PVT_NA_US_2241": {
+   "vertical": "Construction",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "TOLA",
+   "type": "Secondary: LOA"
+  },
+  "MM_PVT_NA_US_2242": {
+   "vertical": "Field Services",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "TOLA",
+   "type": "Secondary: Churn"
+  },
+  "MM_PVT_NA_US_2243": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2244": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Secondary: LOA"
+  },
+  "MM_PVT_NA_US_2245": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2246": {
+   "vertical": "Construction",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2247": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2248": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2249": {
+   "vertical": "Construction",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "West",
+   "type": "Secondary: Churn"
+  },
+  "MM_PVT_NA_US_2250": {
+   "vertical": "Construction",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2251": {
+   "vertical": "Construction",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2252": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2253": {
+   "vertical": "Construction",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2254": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2255": {
+   "vertical": "Construction",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Northeast",
+   "type": "Secondary: LOA"
+  },
+  "MM_PVT_NA_US_2256": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2257": {
+   "vertical": "Construction",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Southeast",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2258": {
+   "vertical": "Field Services",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2259": {
+   "vertical": "Construction",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2260": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2261": {
+   "vertical": "Field Services",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2262": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2263": {
+   "vertical": "Construction",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2264": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2265": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2266": {
+   "vertical": "Construction",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2267": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2268": {
+   "vertical": "Construction",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "West",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2269": {
+   "vertical": "Construction",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "West",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2270": {
+   "vertical": "Construction",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2271": {
+   "vertical": "Construction",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "TOLA",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2272": {
+   "vertical": "Construction",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Midwest",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2273": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "Primary: In seat"
+  },
+  "MM_PVT_NA_US_2274": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "Secondary: Overcarve"
+  },
+  "MM_PVT_NA_US_2278": {
+   "vertical": "Construction",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Midwest",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2280": {
+   "vertical": "Construction",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Midwest",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2282": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Secondary: Overcarve"
+  },
+  "MM_PVT_NA_US_2283": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Secondary: Overcarve"
+  },
+  "MM_PVT_NA_US_2284": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2285": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2286": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2287": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2288": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2290": {
+   "vertical": "Construction",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Northeast",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2291": {
+   "vertical": "Field Services",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Northeast",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2292": {
+   "vertical": "Field Services",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Northeast",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2293": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "Secondary: Overcarve"
+  },
+  "MM_PVT_NA_US_2295": {
+   "vertical": "Field Services",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Southeast",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2296": {
+   "vertical": "Field Services",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Southeast",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2297": {
+   "vertical": "Field Services",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Southeast",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2298": {
+   "vertical": "Construction",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "TOLA",
+   "type": "Secondary: Overcarve"
+  },
+  "MM_PVT_NA_US_2299": {
+   "vertical": "Construction",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "TOLA",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2300": {
+   "vertical": "Construction",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "TOLA",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2301": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2302": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2303": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2305": {
+   "vertical": "Construction",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "West",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2306": {
+   "vertical": "Construction",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "West",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2307": {
+   "vertical": "Construction",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "West",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2308": {
+   "vertical": "Construction",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "West",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2309": {
+   "vertical": "Construction",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "West",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2310": {
+   "vertical": "Field Services",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "West",
+   "type": "Secondary: Overcarve"
+  },
+  "MM_PVT_NA_US_2312": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2313": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Secondary: Overcarve"
+  },
+  "MM_PVT_NA_US_2314": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Secondary: AOP Hires"
+  },
+  "MM_PVT_NA_US_2315": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "Secondary: AOP Hires"
+  }
+ },
+ "new_books": [
+  "MM_PVT_NA_US_2000",
+  "MM_PVT_NA_US_2274",
+  "MM_PVT_NA_US_2278",
+  "MM_PVT_NA_US_2280",
+  "MM_PVT_NA_US_2282",
+  "MM_PVT_NA_US_2283",
+  "MM_PVT_NA_US_2284",
+  "MM_PVT_NA_US_2285",
+  "MM_PVT_NA_US_2286",
+  "MM_PVT_NA_US_2287",
+  "MM_PVT_NA_US_2288",
+  "MM_PVT_NA_US_2290",
+  "MM_PVT_NA_US_2291",
+  "MM_PVT_NA_US_2292",
+  "MM_PVT_NA_US_2293",
+  "MM_PVT_NA_US_2295",
+  "MM_PVT_NA_US_2296",
+  "MM_PVT_NA_US_2297",
+  "MM_PVT_NA_US_2298",
+  "MM_PVT_NA_US_2299",
+  "MM_PVT_NA_US_2300",
+  "MM_PVT_NA_US_2301",
+  "MM_PVT_NA_US_2302",
+  "MM_PVT_NA_US_2303",
+  "MM_PVT_NA_US_2305",
+  "MM_PVT_NA_US_2306",
+  "MM_PVT_NA_US_2307",
+  "MM_PVT_NA_US_2308",
+  "MM_PVT_NA_US_2309",
+  "MM_PVT_NA_US_2310",
+  "MM_PVT_NA_US_2312",
+  "MM_PVT_NA_US_2313",
+  "MM_PVT_NA_US_2314",
+  "MM_PVT_NA_US_2315"
+ ],
+ "hard_lock_rules": {
+  "_note": "Lock rules 2026-10-30 plus values filter (Nov 3): only these values in the column are hard locks; other non-blank values are reported as ignored lock values in run_meta.json.",
+  "columns": [
+   "Hard Lock: MM_US_PVT"
+  ],
+  "values": [
+   "FY28 Lock: GT",
+   "FY28 Lock: FP"
+  ]
+ },
+ "fullcast": {
+  "plan": null,
+  "book_nodes": null,
+  "_note": "not set yet"
+ },
+ "other_lock_columns": [
+  "Hard Lock: COR_US_PVT",
+  "Hard Lock: MM_CA_PVT",
+  "Hard Lock: MM_MX_PVT",
+  "Hard Lock: SEL_US",
+  "Hard Lock: ENT_MX"
+ ],
+ "book_index_source": {
+  "file": "FY28 Fullcast_ Custom Field Prep [Prev -Dummy Data Load]  - Book Index_2Nov.csv",
+  "books": 307,
+  "changed_books": [
+   "MM_PVT_NA_US_2003",
+   "MM_PVT_NA_US_2150",
+   "MM_PVT_NA_US_2179"
+  ]
+ }
+}
