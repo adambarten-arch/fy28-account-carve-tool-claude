@@ -6,7 +6,7 @@ Default method in build_carve stays "fullcast"; this module only runs with --met
 import math
 import pandas as pd
 
-DEFAULTS = dict(count_band=0.10, lam=0.02, max_iter=3000, swap_sample=80)
+DEFAULTS = dict(count_band=0.10, lam=0.02, max_iter=3000, swap_sample=40, pair_width=8)
 # count_band: tolerance on accounts per book (Adam: equal accounts per book; tolerance is a setting, subject to change)
 # lam: price of moving a hierarchy out of its current book, in units of squared relative deviation (disruption tiebreak)
 
@@ -134,10 +134,10 @@ def run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None):
         it = 0
         for it in range(ep["max_iter"]):
             nm = {b: (sb[b] / TB if TB else 0) + (sa[b] / TA if TA else 0) for b in bl}
-            order = sorted(bl, key=lambda x: -nm[x]); over, under = order[:3], order[::-1][:3]
+            order = sorted(bl, key=lambda x: -nm[x]); w = ep["pair_width"]; over, under = order[:w], order[::-1][:w]
             best = (-1e-12, None)
-            for a in over:
-                for d in under:
+            for ia, a in enumerate(over):
+                for idd, d in enumerate(under):
                     if a == d: continue
                     base = _f(sb[a], sa[a], TB, TA) + _f(sb[d], sa[d], TB, TA)
                     for u in mem[a]:
@@ -145,6 +145,7 @@ def run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None):
                         if okret(a, ra) and okret(d, rd):
                             dl = _f(sb[a] - u["bear"], sa[a] - u["acc"], TB, TA) + _f(sb[d] + u["bear"], sa[d] + u["acc"], TB, TA) - base + lam * dis(u, a, d)
                             if dl < best[0]: best = (dl, ("m", u, a, d))
+                    if ia >= 3 or idd >= 3: continue   # swaps only for the most extreme pairs (speed)
                     su = sorted(mem[a], key=lambda x: -x["bear"]); sv = sorted(mem[d], key=lambda x: -x["bear"])
                     k = max(1, len(su) // ep["swap_sample"]); k2 = max(1, len(sv) // ep["swap_sample"])
                     for u in su[::k]:
