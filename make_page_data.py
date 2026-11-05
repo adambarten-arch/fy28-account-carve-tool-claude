@@ -84,7 +84,7 @@ runrow = {"run_key": rk, "segment": seg, "segment_label": P.get("segment_name"),
           "iteration_date": datetime.date.fromtimestamp(os.path.getmtime(f"{run}/run_meta.json")).isoformat()}
 _sp = f"{run}/stage.json"
 if os.path.exists(_sp):
-    _st = json.load(open(_sp)); runrow.update(stage=_st["stage"], stage_note=_st.get("stage_note", ""), stage_pending=bool(_st.get("pending")), cancelled=bool(_st.get("cancelled")))
+    _st = json.load(open(_sp)); runrow.update(stage=_st["stage"], stage_note=_st.get("stage_note", ""), stage_pending=bool(_st.get("pending")), cancelled=bool(_st.get("cancelled")), audit_done=bool(_st.get("audit_done")))
 dump("runs", [runrow])
 gp = f"{run}/data_gaps.csv"
 if os.path.exists(gp):

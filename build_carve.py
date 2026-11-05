@@ -27,6 +27,7 @@ if OUT == "auto":  # new layout: runs/<segment>/<iteration>/ (older runs stay wh
 # ---------------- parameters: segment settings file + per-iteration overrides ----------------
 SEG = json.load(open(_a.segment))
 P = dict(SEG["params"])
+if "disruption_cap" in P: P["retained_target"] = round(1 - P["disruption_cap"], 10)   # Nov 4: one rule; retention = 1 - disruption cap
 for kv in _a.set:
     k, v = kv.split("=", 1)
     if k not in P: raise SystemExit(f"unknown parameter {k}; known: {sorted(P)}")
@@ -69,6 +70,8 @@ if VERT:   # vertical test (Nov 3, MM US): a hierarchy's vertical is the value o
 # sharing the Ult Parent ID in the DBX tab, even children booked outside this segment) over cust_threshold = whole hierarchy is a customer.
 _all_acv = pd.to_numeric(df["active_acv_usd"], errors="coerce").fillna(0).groupby(df["Account: Ult Parent ID"]).sum()
 m["acv_hier_all"] = m["uid"].map(_all_acv).fillna(0)
+# Nov 4 customer rule "any_account": an account is a customer when its own active ACV is over cust_threshold; a hierarchy is a customer when its parent OR any child is (counts once).
+_any_cust = (pd.to_numeric(df["active_acv_usd"], errors="coerce").fillna(0) > P["cust_threshold"]).groupby(df["Account: Ult Parent ID"]).any()
 def _lock_text(frame):
     """Non-blank value(s) of the segment hard-lock column(s). Empty, whitespace-only and 0 are not locks. Several columns join in settings order."""
     out = pd.Series("", index=frame.index)
@@ -107,7 +110,7 @@ h = pd.DataFrame({
     "bear": par["bear_hier"].values,
     "acv_parent": par["acv"].values,
     "acv_hier": par["acv_hier_all"].values,
-    "customer": ((par["acv_hier_all"].values if P["customer_rule"] == "aggregated" else par["acv"].values) > P["cust_threshold"]),
+    "customer": (par["uid"].map(_any_cust).fillna(False).values if P["customer_rule"] == "any_account" else ((par["acv_hier_all"].values if P["customer_rule"] == "aggregated" else par["acv"].values) > P["cust_threshold"])),
     "acct_geo": par["FY27 Global Geography Segment"].values,
     "billing_state": par["billing_state"].values,
     "fy28_segment": par["Carving Account Book Segment (Account Id)"].values,
@@ -195,6 +198,7 @@ if P["include_incoming_in_target"]:
     x["bear"] = pd.to_numeric(x["ASA New BEAR (Account Ext)"], errors="coerce").fillna(0)
     x["acv"] = pd.to_numeric(x["active_acv_usd"], errors="coerce").fillna(0)
     x["acv_hier_all"] = x["Account: Ult Parent ID"].map(_all_acv).fillna(0)
+    x["cust_any"] = x["Account: Ult Parent ID"].map(_any_cust).fillna(False)
     x["region"] = x["FY27 Global Geography Segment"]
     if VERT:
         _pv = df[df["child/parent"] == "Parent"].drop_duplicates("Account: Ult Parent ID").set_index("Account: Ult Parent ID")[VERT["source_column"]].str.strip()
@@ -214,7 +218,7 @@ reg_target = (reg_bear / reg_books).to_dict()
 reg_target_alt = (reg_bear / (reg_books_existing if P["include_new_books_in_target"] else reg_books_all)).to_dict()
 # customers target per region, same approach
 reg_cust = inscope[inscope.cust_bal].groupby(_G).size()
-if len(inc): reg_cust = reg_cust.add(inc[(inc.acv_hier_all if P["customer_rule"] == "aggregated" else inc.acv) > P["cust_threshold"]].groupby(_G).size(), fill_value=0)
+if len(inc): reg_cust = reg_cust.add((inc[inc.cust_any] if P["customer_rule"] == "any_account" else inc[(inc.acv_hier_all if P["customer_rule"] == "aggregated" else inc.acv) > P["cust_threshold"]]).groupby(_G).size(), fill_value=0)
 reg_cust_target = (reg_cust / reg_books).to_dict()
 
 # ---------------- step 6 (outlier 5): release marking for over-band books ----------------
@@ -494,7 +498,7 @@ if NEWLOCK:
     acc_out["account_lock_reason"] = acc["lock_text"].values
     acc_out["family_lock_reason"] = acc["family_lock_reason"].values
     acc_out["lock_honored"] = acc["lock_honored"].values
-acc_out["customer"] = np.where(acc_out.hierarchy_id.map(_cust_h).fillna(False) if P["customer_rule"] == "aggregated" else acc_out.active_acv_usd > P["cust_threshold"], "Customer", "Prospect")
+acc_out["customer"] = np.where(acc_out.hierarchy_id.map(_cust_h).fillna(False) if P["customer_rule"] in ("aggregated", "any_account") else acc_out.active_acv_usd > P["cust_threshold"], "Customer", "Prospect")
 
 # ---------------- hierarchy trace ----------------
 tr = h.copy()
@@ -594,13 +598,13 @@ os.makedirs(OUT, exist_ok=True)
 ENGINE_EXTRA = {}
 if _a.method == "engine":   # Nov 3 fork: engine placement, no Fullcast step. Adds files; nothing above is changed.
     import engine_place
-    _pl, _es, _diag, _ep = engine_place.run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, SEG.get("engine_method"))
+    _pl, _es, _diag, _ep = engine_place.run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, {**(SEG.get("engine_method") or {}), **(SEG.get("priorities") or {})})
     _pl.to_csv(f"{OUT}/engine_placement.csv", index=False); _es.to_csv(f"{OUT}/engine_book_summary.csv", index=False)
     _ap = acc[["Account: ID", "uid", "child/parent", "Book: Name", "bear_acct"]].rename(columns={"Account: ID": "account_id", "uid": "hierarchy_id", "child/parent": "role", "Book: Name": "fy27_book", "bear_acct": "account_bear"})
     _ap = _ap.merge(_pl[["hierarchy_id", "proposed_book", "outcome"]], on="hierarchy_id", how="left"); _ap["proposed_book"] = _ap.proposed_book.fillna(""); _ap["outcome"] = _ap.outcome.fillna("Not in scope: parent outside this segment's books")
     _ap.to_csv(f"{OUT}/engine_account_placement.csv", index=False)
     ENGINE_EXTRA = dict(method="engine", engine_params=_ep, engine_diag=_diag)
-    print("ENGINE", _pl.outcome.value_counts().to_dict(), "bear in band:", int(_es.bear_in_band.sum()), "/", int((_es.target_bear == _es.target_bear).sum()), "accounts in band:", int(_es.accounts_in_band.sum()))
+    print("ENGINE", _pl.outcome.value_counts().to_dict(), "bear in band:", int(_es.bear_in_band.sum()), "/", int((_es.target_bear == _es.target_bear).sum()), "customer families in band:", int(_es.customer_families_in_band.sum()), "within disruption cap:", int(_es.within_disruption_cap.sum()), "constrained:", int(_es.constrained.sum()), "accounts in band (info):", int(_es.accounts_in_band.sum()))
 if NEWLOCK: pd.DataFrame(LR, columns=["account_id","hierarchy_id","role","current_book","billing_country","fy28_segment","lock_text","finding","detail"]).to_csv(f"{OUT}/lock_review.csv", index=False)
 import data_gaps
 _hc = list(HARD.get("columns", [])) + list(HARD.get("nonblank_any", [])) + list(HARD.get("fp", {}).get("all_nonblank", [])) + ([HARD["gt"]["column"]] if "gt" in HARD else [])

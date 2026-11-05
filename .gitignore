@@ -8,3 +8,4 @@ run[0-9]*/
 *.csv
 __pycache__/
 .DS_Store
+*.bak

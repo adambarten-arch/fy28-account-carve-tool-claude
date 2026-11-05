@@ -1,19 +1,18 @@
-"""Engine placement method (added Nov 3). Places every in-scope hierarchy into a book itself, with no Fullcast step.
-Order: scope (done by build_carve) -> hard locks fixed -> cells -> constrained assignment per balance group
-(geography, or vertical x geography for MM US). Soft locks are NOT an input here: the hierarchies that stay in their
-current book are reported as an output ("Retained"). Pure python; reads the frames build_carve already built.
-Default method in build_carve stays "fullcast"; this module only runs with --method engine."""
-import math
+"""Engine placement method v2 (Nov 4). Places every in-scope family (hierarchy) into a book itself, with no Fullcast step.
+Priority order (Adam, Nov 4): 1 hard locks never move; 2 disruption cap (families leaving / current families; hard locks count as retained);
+3 geography and 4 vertical are placement preferences that BEAR can outrank (geo only into a NEIGHBOR region, never a non-adjacent one;
+vertical only for MM US / COR US); 5 BEAR balance (weight w_bear); 6 customer-family balance (weight w_fam). Account count is information only.
+Phase A balances each home cell (vertical x region, or region) on weighted BEAR + customer families. Phase B trades across cells only for
+books still outside the BEAR band, in this order: other vertical in the same region, neighbor region same vertical, neighbor region other vertical.
+Settings come from segment JSON "priorities" (weights, bands, adjacency); every value is recorded in run_meta. Pure python."""
+import math, bisect
 import pandas as pd
 
-DEFAULTS = dict(count_band=0.10, lam=0.02, max_iter=3000, swap_sample=40, pair_width=8)
-# count_band: tolerance on accounts per book (Adam: equal accounts per book; tolerance is a setting, subject to change)
-# lam: price of moving a hierarchy out of its current book, in units of squared relative deviation (disruption tiebreak)
+DEFAULTS = dict(w_bear=3.0, w_fam=1.0, fam_band=0.10, count_band=0.10, lam=0.02, max_iter=3000, swap_sample=40, pair_width=8,
+                cross_region=True, trade_vertical=True, trade_iter=600, adjacency={})
 
 
 def _choose(us, k, avg):
-    """Pick k hierarchies to retain. If the book has little room (target average per retained hierarchy is below the median BEAR),
-    keep the smallest; otherwise spread evenly across the BEAR range (today's stratified behaviour)."""
     us = sorted(us, key=lambda x: x["bear"]); n = len(us)
     if k <= 0 or n == 0: return []
     if k >= n: return us
@@ -22,60 +21,63 @@ def _choose(us, k, avg):
     return [us[int((i + 0.5) * n / k)] for i in range(k)]
 
 
-def _f(b, a, T, A):
-    return ((b / T - 1.0) ** 2 if T > 0 else 0.0) + ((a / A - 1.0) ** 2 if A > 0 else 0.0)
-
-
 def run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None):
     ep = {**DEFAULTS, **(ep or {})}
+    wb, wf = float(ep["w_bear"]), float(ep["w_fam"])
+    def _f(b, f, T, F):
+        return wb * ((b / T - 1.0) ** 2 if T > 0 else 0.0) + wf * ((f / F - 1.0) ** 2 if F > 0 else 0.0)
+    adj = {r: set(v) for r, v in ep["adjacency"].items()}
+    for r, v in list(adj.items()):
+        for x in v: adj.setdefault(x, set()).add(r)
+    def parts(g): return tuple(g.split("|")) if (VERT and "|" in g) else (None, g)
     books = list(BOOK_INDEX)
     gbooks = {}
     for b in books: gbooks.setdefault(KEY(b), []).append(b)
     qc_tok = P.get("quebec_book_token", "_QC_")
     orig_n = h.groupby("book").size().to_dict()
-    req = {b: math.ceil(P["retained_target"] * orig_n.get(b, 0) - 1e-9) for b in books}
-    load_b = {b: 0.0 for b in books}; load_a = {b: 0 for b in books}; fixed_cnt = {b: 0 for b in books}
-    placed = {}          # hid -> (book, outcome)
-    meta = {}            # hid -> (cur, accounts, bear, group)
-    units = []; floaters = []
+    cap = float(P.get("disruption_cap", 1 - P.get("retained_target", 0.5)))
+    req = {b: math.ceil((1 - cap) * orig_n.get(b, 0) - 1e-9) for b in books}   # floor on families that stay = (1 - disruption cap) x current families
+    load_b = {b: 0.0 for b in books}; load_a = {b: 0 for b in books}; load_f = {b: 0 for b in books}; fixed_cnt = {b: 0 for b in books}
+    placed = {}; meta = {}; cls = {}; units = []; floaters = []
 
-    def _fix(hid, cur, book, outcome, acc, bear):
+    def _fix(hid, cur, book, outcome, acc, bear, cust):
         placed[hid] = (book, outcome)
-        load_b.setdefault(book, 0.0); load_a.setdefault(book, 0); fixed_cnt.setdefault(book, 0)
-        load_b[book] += bear; load_a[book] += acc
+        for d in (load_b, load_a, load_f, fixed_cnt): d.setdefault(book, 0)
+        load_b[book] += bear; load_a[book] += acc; load_f[book] += cust
         if book == cur: fixed_cnt[book] += 1
 
     quebec = []
     for r in h.to_dict("records"):
         hid, cur, bear, acc = r["hierarchy_id"], r["book"], float(r["bear"]), int(r["accounts"])
+        cust = int(bool(r["customer"]))
         g = (r["cell"] if VERT else (r["acct_geo"] if r["acct_geo"] in REGIONS else ""))
-        meta[hid] = (cur, acc, float(r["bear_total"]), g)
-        if r["hard"]: _fix(hid, cur, cur, "Hard lock (fixed)", acc, bear)
+        meta[hid] = (cur, acc, float(r["bear_total"]), g, cust)
+        if r["hard"]: _fix(hid, cur, cur, "Hard lock (fixed)", acc, bear, cust)
         elif r["forced_sc"]: placed[hid] = ("", "Leaves segment (forced: segment or country)")
-        elif not r["in_balance"]: _fix(hid, cur, cur, "Held in place (Quebec parent, not balanced)", acc, bear)
-        elif r["forced_quebec"]: quebec.append((hid, cur, bear, acc, r["acct_geo"]))
+        elif not r["in_balance"]: _fix(hid, cur, cur, "Held in place (Quebec parent, not balanced)", acc, bear, cust)
+        elif r["forced_quebec"]: quebec.append((hid, cur, bear, acc, r["acct_geo"], cust))
         elif VERT and r["no_vert"]: placed[hid] = ("", "Left out (no vertical)")
-        elif not g or g not in gbooks: floaters.append(dict(hid=hid, cur=cur, bear=bear, acc=acc, g="", inc=False))   # no usable geography/cell: placed by largest gap after the groups
-        else: units.append(dict(hid=hid, cur=cur, bear=bear, acc=acc, g=g, inc=False))
-    for hid, cur, bear, acc, geo in quebec:   # Quebec rule: child in Quebec, parent elsewhere -> a Quebec book in the region (least BEAR)
+        elif not g or g not in gbooks: floaters.append(dict(hid=hid, cur=cur, bear=bear, acc=acc, cust=cust, g="", inc=False))
+        else: units.append(dict(hid=hid, cur=cur, bear=bear, acc=acc, cust=cust, g=g, inc=False))
+    for hid, cur, bear, acc, geo, cust in quebec:
         cands = [b for b in books if qc_tok in b and BOOK_INDEX.get(b) == geo]
         if cands:
-            b = min(cands, key=lambda x: load_b[x]); _fix(hid, cur, b, "Quebec placement", acc, bear)
+            b = min(cands, key=lambda x: load_b[x]); _fix(hid, cur, b, "Quebec placement", acc, bear, cust)
         else: placed[hid] = ("", "Not placed: no Quebec book in region")
     if inc is not None and len(inc):
         gk = "cell" if VERT else "region"
         for uid, s in inc.groupby("Account: Ult Parent ID"):
             g = s[gk].iloc[0]
             if g in gbooks:
-                meta[uid] = ("", int(len(s)), float(s.bear.sum()), g)
-                units.append(dict(hid=uid, cur="", bear=float(s.bear.sum()), acc=int(len(s)), g=g, inc=True))
+                cu = int(bool(s.cust_any.any())) if "cust_any" in s.columns and P.get("customer_rule") == "any_account" else int(float(s.acv_hier_all.iloc[0]) > P["cust_threshold"])
+                meta[uid] = ("", int(len(s)), float(s.bear.sum()), g, cu)
+                units.append(dict(hid=uid, cur="", bear=float(s.bear.sum()), acc=int(len(s)), cust=cu, g=g, inc=True))
 
-    # provisional headroom per book (target if everything were movable, minus what is already fixed in the book)
     _bkg = {b: KEY(b) for b in books}
     _tb = {G: (sum(load_b[b] for b in bl) + sum(u["bear"] for u in units if u["g"] == G)) / len(bl) for G, bl in gbooks.items()}
     head = {b: _tb[_bkg[b]] - load_b[b] for b in books}
-    # pins: a book keeps at least the retained floor (same rule as today). If too few of its hierarchies belong to the book's own
-    # geography/cell, the shortfall is met by pinning hierarchies that sit outside it.
+    # pins: a book keeps at least the retained floor. Families that belong to the book's own cell are kept first; any shortfall is met
+    # by pinning the least-mismatched families sitting outside the cell (flagged "mismatch kept" in the output).
     al = {b: 0 for b in books}; mis = {b: [] for b in books}
     for u in units:
         c = u["cur"]
@@ -86,115 +88,201 @@ def run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None):
         if need > 0 and mis[b]:
             k = min(need, len(mis[b]))
             for u in _choose(mis[b], k, (head[b] / max(req[b] - fixed_cnt[b], 1))):
-                _pin.add(u["hid"]); _fix(u["hid"], b, b, "Retained (outside its own geography or cell; pinned to meet the retained floor)", u["acc"], u["bear"])
+                _pin.add(u["hid"]); _fix(u["hid"], b, b, "Retained (outside its own geography or cell; pinned to meet the retained floor)", u["acc"], u["bear"], u["cust"]); cls[u["hid"]] = "Mismatch kept (retained floor)"
+    fl_by = {}
+    for f in floaters:
+        if f["cur"] in al: fl_by.setdefault(f["cur"], []).append(f)
+    for b in books:   # families with no usable geography that already sit in this book count toward its floor before anyone is sent away
+        need = req[b] - fixed_cnt[b] - al[b]
+        if need > 0 and fl_by.get(b):
+            for u in _choose(fl_by[b], min(need, len(fl_by[b])), 0):
+                _pin.add(u["hid"]); _fix(u["hid"], b, b, "Retained (no usable geography on the account; kept to meet the retained floor)", u["acc"], u["bear"], u["cust"]); cls[u["hid"]] = "No usable geography"
+    floaters = [f for f in floaters if f["hid"] not in _pin]
     units = [u for u in units if u["hid"] not in _pin]
 
+    MEGA = set(); MEM = {}; SB = {}; SF = {}; SA = {}; RET = {}; TBk = {}; TFk = {}; LO = {}; HI = {}; LF = {}; HF = {}
+    def okret(b, newret): return newret >= req[b] or newret >= RET[b]
     diag = {}
     for G, bl in gbooks.items():
         mv = [u for u in units if u["g"] == G]
-        TB = (sum(load_b[b] for b in bl) + sum(u["bear"] for u in mv)) / len(bl)
-        TA = (sum(load_a[b] for b in bl) + sum(u["acc"] for u in mv)) / len(bl)
-        hi_b, hi_a = TB * (1 + P["bear_band"]), TA * (1 + ep["count_band"])
-        sb = {b: load_b[b] for b in bl}; sa = {b: load_a[b] for b in bl}
+        allbl = list(bl); mega_here = []
+        while True:   # a family bigger than a book's whole BEAR band cannot be balanced: it sits in one book, which is held aside from the cell's balance
+            act = [b for b in allbl if b not in mega_here]
+            if len(act) <= 1: break
+            TB0 = (sum(load_b[b] for b in act) + sum(u["bear"] for u in mv)) / len(act)
+            big = [u for u in mv if u["bear"] > TB0 * (1 + P["bear_band"])]
+            if not big: break
+            u = max(big, key=lambda x: x["bear"]); mv.remove(u); units.remove(u)
+            dest = u["cur"] if u["cur"] in act else min(act, key=lambda x: (orig_n.get(x, 0) > 0, load_b[x]))
+            _fix(u["hid"], u["cur"], dest, "Retained (stays in its book)" if u["cur"] == dest else ("Incoming (from outside the segment's books)" if u["inc"] else "Moved"), u["acc"], u["bear"], u["cust"])
+            cls[u["hid"]] = "Mega family (held aside; flagged for audit)"; mega_here.append(dest); MEGA.add(dest)
+        bl = [b for b in allbl if b not in mega_here]
+        n = len(bl)
+        TB = (sum(load_b[b] for b in bl) + sum(u["bear"] for u in mv)) / n
+        TA = (sum(load_a[b] for b in bl) + sum(u["acc"] for u in mv)) / n
+        TF = (sum(load_f[b] for b in bl) + sum(u["cust"] for u in mv)) / n
+        lo_b, hi_b = TB * (1 - P["bear_band"]), TB * (1 + P["bear_band"]); lo_f, hi_f = TF * (1 - ep["fam_band"]), TF * (1 + ep["fam_band"])
+        sb = {b: load_b[b] for b in bl}; sf = {b: load_f[b] for b in bl}; sa = {b: load_a[b] for b in bl}
         mem = {b: [] for b in bl}; ret = {b: fixed_cnt[b] for b in bl}
-        pool = []
-        bycur = {}
+        for b in bl: RET[b] = ret[b]
+        pool = []; bycur = {}
         for u in mv:
             if (not u["inc"]) and u["cur"] in mem: bycur.setdefault(u["cur"], []).append(u)
             else: pool.append(u)
-        for b, us in bycur.items():   # retain exactly what the floor needs, spread across the BEAR range; the rest are free to move (or return)
+        for b, us in bycur.items():
             k = min(len(us), max(0, req[b] - fixed_cnt[b])); kept = _choose(us, k, head[b] / max(k, 1)); ids = {id(u) for u in kept}
             for u in us:
-                if id(u) in ids: mem[b].append(u); sb[b] += u["bear"]; sa[b] += u["acc"]; ret[b] += 1
+                if id(u) in ids: mem[b].append(u); sb[b] += u["bear"]; sf[b] += u["cust"]; sa[b] += u["acc"]; ret[b] += 1
                 else: pool.append(u)
-        # 1) release from over-band books (smallest hierarchy that covers the overage, else largest), never below the retained floor
-        for b in bl:
-            while (sb[b] > hi_b or sa[b] > hi_a):
+        for b in bl:   # 1) release from over-BEAR-band books, never below the retained floor
+            while sb[b] > hi_b:
                 cand = [u for u in mem[b] if u["cur"] == b]
                 if not cand or ret[b] - 1 < req[b]: break
-                if sb[b] > hi_b:
-                    shed = sb[b] - hi_b; big = [u for u in cand if u["bear"] >= shed]
-                    u = min(big, key=lambda x: x["bear"]) if big else max(cand, key=lambda x: x["bear"])
-                else:
-                    shed = sa[b] - hi_a; big = [u for u in cand if u["acc"] >= shed]
-                    u = min(big, key=lambda x: x["acc"]) if big else max(cand, key=lambda x: x["acc"])
-                mem[b].remove(u); sb[b] -= u["bear"]; sa[b] -= u["acc"]; ret[b] -= 1; pool.append(u)
-        # 2) place the pool, largest BEAR first, into the book with room (least violation, then lowest load)
-        for u in sorted(pool, key=lambda x: (-x["bear"], -x["acc"])):
+                shed = sb[b] - hi_b; big = [u for u in cand if u["bear"] >= shed]
+                u = min(big, key=lambda x: x["bear"]) if big else max(cand, key=lambda x: x["bear"])
+                mem[b].remove(u); sb[b] -= u["bear"]; sf[b] -= u["cust"]; sa[b] -= u["acc"]; ret[b] -= 1; pool.append(u)
+        for u in sorted(pool, key=lambda x: (-x["bear"], -x["cust"], -x["acc"])):   # 2) place the pool, largest BEAR first
             def sc(b):
-                nb, na = sb[b] + u["bear"], sa[b] + u["acc"]
-                viol = (max(0, nb - hi_b) / TB if TB else 0) + (max(0, na - hi_a) / TA if TA else 0)
-                return (round(viol, 6), 0 if b == u["cur"] else 1, sb[b] / TB + sa[b] / TA if TB and TA else 0)
-            b = min(bl, key=sc); mem[b].append(u); sb[b] += u["bear"]; sa[b] += u["acc"]
+                nb, nf = sb[b] + u["bear"], sf[b] + u["cust"]
+                viol = wb * (max(0, nb - hi_b) / TB if TB else 0) + wf * (max(0, nf - hi_f) / TF if TF else 0)
+                return (round(viol, 6), 0 if b == u["cur"] else 1, wb * sb[b] / TB + (wf * sf[b] / TF if TF else 0) if TB else 0)
+            b = min(bl, key=sc); mem[b].append(u); sb[b] += u["bear"]; sf[b] += u["cust"]; sa[b] += u["acc"]
             if u["cur"] == b: ret[b] += 1
-        # 3) improve: pair moves and swaps between the most over and most under books
         lam = ep["lam"]
         def dis(u, a, d): return 0 if u["inc"] else ((0 if d == u["cur"] else 1) - (0 if a == u["cur"] else 1))
-        def okret(b, newret): return newret >= req[b] or newret >= ret[b]
+        def ok_(b, nr): return nr >= req[b] or nr >= ret[b]
         it = 0
-        for it in range(ep["max_iter"]):
-            nm = {b: (sb[b] / TB if TB else 0) + (sa[b] / TA if TA else 0) for b in bl}
+        for it in range(ep["max_iter"]):   # 3) improve: pair moves and swaps between the most over and most under books
+            nm = {b: wb * (sb[b] / TB if TB else 0) + wf * (sf[b] / TF if TF else 0) for b in bl}
             order = sorted(bl, key=lambda x: -nm[x]); w = ep["pair_width"]; over, under = order[:w], order[::-1][:w]
             best = (-1e-12, None)
             for ia, a in enumerate(over):
                 for idd, d in enumerate(under):
                     if a == d: continue
-                    base = _f(sb[a], sa[a], TB, TA) + _f(sb[d], sa[d], TB, TA)
+                    base = _f(sb[a], sf[a], TB, TF) + _f(sb[d], sf[d], TB, TF)
                     for u in mem[a]:
                         ra, rd = ret[a] - (u["cur"] == a), ret[d] + (u["cur"] == d)
-                        if okret(a, ra) and okret(d, rd):
-                            dl = _f(sb[a] - u["bear"], sa[a] - u["acc"], TB, TA) + _f(sb[d] + u["bear"], sa[d] + u["acc"], TB, TA) - base + lam * dis(u, a, d)
+                        if ok_(a, ra) and ok_(d, rd):
+                            dl = _f(sb[a] - u["bear"], sf[a] - u["cust"], TB, TF) + _f(sb[d] + u["bear"], sf[d] + u["cust"], TB, TF) - base + lam * dis(u, a, d)
                             if dl < best[0]: best = (dl, ("m", u, a, d))
-                    if ia >= 3 or idd >= 3: continue   # swaps only for the most extreme pairs (speed)
+                    if ia >= 3 or idd >= 3: continue
                     su = sorted(mem[a], key=lambda x: -x["bear"]); sv = sorted(mem[d], key=lambda x: -x["bear"])
                     k = max(1, len(su) // ep["swap_sample"]); k2 = max(1, len(sv) // ep["swap_sample"])
                     for u in su[::k]:
                         for v in sv[::k2]:
                             ra = ret[a] - (u["cur"] == a) + (v["cur"] == a); rd = ret[d] + (u["cur"] == d) - (v["cur"] == d)
-                            if not (okret(a, ra) and okret(d, rd)): continue
-                            dl = (_f(sb[a] - u["bear"] + v["bear"], sa[a] - u["acc"] + v["acc"], TB, TA) + _f(sb[d] + u["bear"] - v["bear"], sa[d] + u["acc"] - v["acc"], TB, TA)
+                            if not (ok_(a, ra) and ok_(d, rd)): continue
+                            dl = (_f(sb[a] - u["bear"] + v["bear"], sf[a] - u["cust"] + v["cust"], TB, TF) + _f(sb[d] + u["bear"] - v["bear"], sf[d] + u["cust"] - v["cust"], TB, TF)
                                   - base + lam * (dis(u, a, d) + dis(v, d, a)))
                             if dl < best[0]: best = (dl, ("s", u, a, d, v))
             if best[1] is None: break
             mv_ = best[1]; u, a, d = mv_[1], mv_[2], mv_[3]
-            mem[a].remove(u); mem[d].append(u); sb[a] -= u["bear"]; sa[a] -= u["acc"]; sb[d] += u["bear"]; sa[d] += u["acc"]
+            mem[a].remove(u); mem[d].append(u); sb[a] -= u["bear"]; sf[a] -= u["cust"]; sa[a] -= u["acc"]; sb[d] += u["bear"]; sf[d] += u["cust"]; sa[d] += u["acc"]
             ret[a] -= (u["cur"] == a); ret[d] += (u["cur"] == d)
             if mv_[0] == "s":
-                v = mv_[4]; mem[d].remove(v); mem[a].append(v); sb[d] -= v["bear"]; sa[d] -= v["acc"]; sb[a] += v["bear"]; sa[a] += v["acc"]
+                v = mv_[4]; mem[d].remove(v); mem[a].append(v); sb[d] -= v["bear"]; sf[d] -= v["cust"]; sa[d] -= v["acc"]; sb[a] += v["bear"]; sf[a] += v["cust"]; sa[a] += v["acc"]
                 ret[d] -= (v["cur"] == d); ret[a] += (v["cur"] == a)
-        diag[G] = dict(books=len(bl), target_bear=TB, target_accounts=TA, iterations=it, movable=len(mv))
+        diag[G] = dict(books=n, target_bear=TB, target_accounts=TA, target_customer_families=TF, iterations=it, movable=len(mv))
         for b in bl:
-            for u in mem[b]:
-                placed[u["hid"]] = (b, "Retained (stays in its book)" if u["cur"] == b else ("Incoming (from outside the segment's books)" if u["inc"] else "Moved"))
-                load_b[b] = load_b.get(b, 0.0); 
-        for b in bl: load_b[b], load_a[b] = sb[b], sa[b]
-    # floaters: hierarchies with no usable geography or cell go to whichever book is furthest below its target (normalized BEAR + accounts gap)
-    for u in sorted(floaters, key=lambda x: (-x["bear"], -x["acc"])):
+            MEM[b] = mem[b]; SB[b] = sb[b]; SF[b] = sf[b]; SA[b] = sa[b]; RET[b] = ret[b]
+            TBk[b] = TB; TFk[b] = TF; LO[b] = lo_b; HI[b] = hi_b; LF[b] = lo_f; HF[b] = hi_f
+        for b in mega_here:   # held aside: not a trade partner, kept out of the balance
+            MEM[b] = []; SB[b] = load_b[b]; SF[b] = load_f[b]; SA[b] = load_a[b]; RET[b] = fixed_cnt[b]
+            TBk[b] = TB; TFk[b] = TF; LO[b] = lo_b; HI[b] = hi_b; LF[b] = lo_f; HF[b] = hi_f
+
+    # ---- Phase B: trades across cells, only for books still outside the BEAR band, lowest-priority attribute first ----
+    def klass(u, d):
+        uv, ur = parts(u["g"]); dv, dr = parts(KEY(d))
+        if u["g"] == KEY(d): return "home"
+        if ur == dr and uv != dv: return "vertical"
+        if ur != dr and dr in adj.get(ur, set()): return "neighbor" if (uv == dv or uv is None) else "neighbor+vertical"
+        return None
+    stages = []
+    if VERT and ep["trade_vertical"]: stages.append({"home", "vertical"})
+    if ep["cross_region"]: stages.append({"home", "vertical", "neighbor"} if (VERT and ep["trade_vertical"]) else {"home", "neighbor"})
+    if ep["cross_region"] and VERT and ep["trade_vertical"]: stages.append({"home", "vertical", "neighbor", "neighbor+vertical"})
+    allb = [b for b in books if b in MEM and b not in MEGA]
+    def bv(b, x): T = TBk[b]; return ((max(0, x - HI[b]) + max(0, LO[b] - x)) / T) if T else 0.0
+    def fv(b, x): T = TFk[b]; return ((max(0, x - HF[b]) + max(0, LF[b] - x)) / T) if T else 0.0
+    trades = 0
+    for allowed in stages:
+        for _ in range(ep["trade_iter"]):
+            over = [b for b in allb if SB[b] > HI[b]]; under = [b for b in allb if SB[b] < LO[b]]
+            if not over and not under: break
+            best = (-1e-9, None)
+            def consider(a, d):
+                nonlocal best
+                if a == d: return
+                x_a = SB[a] - TBk[a]; x_d = TBk[d] - SB[d]
+                want = min(x_a, x_d) if (x_a > 0 and x_d > 0) else max(x_a, x_d, 0)
+                cand = sorted(MEM[a], key=lambda u: u["bear"]); keys = [u["bear"] for u in cand]
+                if not cand: return
+                i = bisect.bisect_left(keys, want)
+                for j in range(max(0, i - 3), min(len(cand), i + 3)):
+                    u = cand[j]; kl = klass(u, d)
+                    if kl is None or kl not in allowed: continue
+                    ra, rd = RET[a] - (u["cur"] == a), RET[d] + (u["cur"] == d)
+                    if not (okret(a, ra) and okret(d, rd)): continue
+                    nb_a, nb_d = SB[a] - u["bear"], SB[d] + u["bear"]
+                    dbear = bv(a, nb_a) + bv(d, nb_d) - bv(a, SB[a]) - bv(d, SB[d])
+                    if dbear > -1e-6: continue
+                    dfam = fv(a, SF[a] - u["cust"]) + fv(d, SF[d] + u["cust"]) - fv(a, SF[a]) - fv(d, SF[d])
+                    dl = wb * dbear + wf * dfam + ep["lam"] * (0 if u["inc"] else ((0 if d == u["cur"] else 1) - (0 if a == u["cur"] else 1)))
+                    if dl < best[0]: best = (dl, (u, a, d))
+            for a in over:
+                ra_ = parts(KEY(a))[1]; ok_regs = {ra_} | adj.get(ra_, set())
+                for d in sorted((x for x in allb if parts(KEY(x))[1] in ok_regs and x != a), key=lambda x: SB[x] / TBk[x] if TBk[x] else 0)[:25]: consider(a, d)
+            for d in under:
+                rd_ = parts(KEY(d))[1]; ok_regs = {rd_} | adj.get(rd_, set())
+                for a in sorted((x for x in allb if parts(KEY(x))[1] in ok_regs and x != d), key=lambda x: -(SB[x] / TBk[x]) if TBk[x] else 0)[:25]: consider(a, d)
+            if best[1] is None: break
+            u, a, d = best[1]
+            MEM[a].remove(u); MEM[d].append(u); SB[a] -= u["bear"]; SB[d] += u["bear"]; SF[a] -= u["cust"]; SF[d] += u["cust"]; SA[a] -= u["acc"]; SA[d] += u["acc"]
+            RET[a] -= (u["cur"] == a); RET[d] += (u["cur"] == d); trades += 1
+    for b in allb:
+        for u in MEM[b]:
+            placed[u["hid"]] = (b, "Retained (stays in its book)" if u["cur"] == b else ("Incoming (from outside the segment's books)" if u["inc"] else "Moved"))
+            k = klass(u, b)
+            cls[u["hid"]] = {"home": "Home cell", "vertical": "Other vertical, same region", "neighbor": "Neighbor region, same vertical", "neighbor+vertical": "Neighbor region, other vertical", None: "Mismatch kept (retained floor)"}[k]
+            load_b[b], load_a[b], load_f[b] = SB[b], SA[b], SF[b]
+    for u in sorted(floaters, key=lambda x: (-x["bear"], -x["cust"])):   # no usable geography or cell: to the book furthest below target
         def gap(b):
-            t = diag.get(KEY(b), {}); TB, TA = t.get("target_bear", 0), t.get("target_accounts", 0)
-            return ((TB - load_b[b]) / TB if TB else 0) + ((TA - load_a[b]) / TA if TA else 0)
+            t = diag.get(KEY(b), {}); TB, TF = t.get("target_bear", 0), t.get("target_customer_families", 0)
+            return wb * ((TB - load_b[b]) / TB if TB else 0) + wf * ((TF - load_f[b]) / TF if TF else 0)
         b = max((x for x in books if KEY(x) in diag), key=gap)
-        load_b[b] += u["bear"]; load_a[b] += u["acc"]
-        placed[u["hid"]] = (b, "Placed to fill the largest gap (no usable geography on the account)")
-    # tables
-    pl = pd.DataFrame([dict(hierarchy_id=k, current_book=meta[k][0], proposed_book=v[0], outcome=v[1], accounts=meta[k][1], hierarchy_bear=meta[k][2], balance_group=meta[k][3]) for k, v in placed.items()])
+        load_b[b] += u["bear"]; load_a[b] += u["acc"]; load_f[b] += u["cust"]
+        placed[u["hid"]] = (b, "Placed to fill the largest gap (no usable geography on the account)"); cls[u["hid"]] = "No usable geography"
+    pl = pd.DataFrame([dict(hierarchy_id=k, current_book=meta[k][0], proposed_book=v[0], outcome=v[1], accounts=meta[k][1], hierarchy_bear=meta[k][2], customer=meta[k][4],
+                            balance_group=meta[k][3], placement_class=cls.get(k, "")) for k, v in placed.items()])
     summ = []
     for b in books:
         s = pl[pl.proposed_book == b]
         cur = h[h.book == b]
         tg = diag.get(KEY(b), {})
-        TB, TA = tg.get("target_bear", float("nan")), tg.get("target_accounts", float("nan"))
+        TB, TA, TF = tg.get("target_bear", float("nan")), tg.get("target_accounts", float("nan")), tg.get("target_customer_families", float("nan"))
         lo, hi = TB * (1 - P["bear_band"]), TB * (1 + P["bear_band"])
+        flo, fhi = TF * (1 - ep["fam_band"]), TF * (1 + ep["fam_band"])
         alo, ahi = TA * (1 - ep["count_band"]), TA * (1 + ep["count_band"])
-        bear_in, acc_in = float(s.hierarchy_bear.sum()), int(s.accounts.sum())
-        stay = int(s.outcome.str.startswith(("Hard", "Retained", "Held")).sum() - 0) if len(s) else 0
+        bear_in, acc_in, fam_in = float(s.hierarchy_bear.sum()), int(s.accounts.sum()), int(s.customer.sum())
+        stay = int(s.outcome.str.startswith(("Hard", "Retained", "Held")).sum()) if len(s) else 0
         stay_cur = int(((s.current_book == b)).sum()) if len(s) else 0
-        summ.append(dict(book=b, balance_group=KEY(b), fy27_hierarchies=len(cur), proposed_hierarchies=len(s), proposed_accounts=acc_in, target_accounts=TA,
+        nhard = int((s.outcome == "Hard lock (fixed)").sum()); bear_ok = bool(lo <= bear_in <= hi); n_cur = len(cur)
+        left = n_cur - stay_cur
+        summ.append(dict(book=b, balance_group=KEY(b), fy27_hierarchies=n_cur, proposed_hierarchies=len(s), proposed_accounts=acc_in, target_accounts=TA,
                          accounts_band_low=alo, accounts_band_high=ahi, accounts_in_band=bool(alo <= acc_in <= ahi),
-                         proposed_bear=bear_in, target_bear=TB, bear_band_low=lo, bear_band_high=hi, bear_in_band=bool(lo <= bear_in <= hi),
+                         proposed_bear=bear_in, target_bear=TB, bear_band_low=lo, bear_band_high=hi, bear_in_band=bear_ok,
                          bear_vs_target=(bear_in / TB - 1 if TB else float("nan")),
-                         hard_locked=int((s.outcome == "Hard lock (fixed)").sum()), stays=stay_cur,
-                         moved_in=int(len(s) - stay_cur), moved_out=int(len(cur) - stay_cur),
-                         retained_pct=(stay_cur / len(cur) if len(cur) else float("nan")), retained_required=req[b],
-                         retained_ok=bool(len(cur) == 0 or stay_cur >= req[b])))
+                         proposed_customer_families=fam_in, target_customer_families=TF, customer_families_band_low=flo, customer_families_band_high=fhi,
+                         customer_families_in_band=bool(flo <= fam_in <= fhi) if TF == TF else False,
+                         customer_families_vs_target=(fam_in / TF - 1 if TF else float("nan")),
+                         hard_locked=nhard, stays=stay_cur, moved_in=int(len(s) - stay_cur), moved_out=int(left),
+                         retained_pct=(stay_cur / n_cur if n_cur else float("nan")), retained_required=req[b],
+                         retained_ok=bool(n_cur == 0 or stay_cur >= req[b]),
+                         disruption_pct=(left / n_cur if n_cur else float("nan")), disruption_cap=cap, within_disruption_cap=bool(n_cur == 0 or left / n_cur <= cap + 1e-9),
+                         constrained=bool((not bear_ok) and (nhard > 0 or (n_cur and stay_cur <= req[b]))),
+                         mega_family_book=bool(b in MEGA),
+                         mismatch_kept=int(s.placement_class.str.startswith("Mismatch").sum()),
+                         other_vertical=int((s.placement_class == "Other vertical, same region").sum()),
+                         neighbor_region=int(s.placement_class.str.startswith("Neighbor").sum())))
+    diag["_trades"] = trades
     return pl, pd.DataFrame(summ), diag, ep
