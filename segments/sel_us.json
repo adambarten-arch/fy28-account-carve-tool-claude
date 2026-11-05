@@ -25,7 +25,7 @@
   "quebec_soft_lock_in_qc_books": false,
   "include_incoming_in_target": true,
   "quebec_exception": false,
-  "customer_rule": "aggregated"
+  "customer_rule": "any_account"
  },
  "balancing_metrics": [
   "Aggregated BEAR",

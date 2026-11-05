@@ -32,6 +32,8 @@ for kv in _a.set:
     k, v = kv.split("=", 1)
     if k not in P: raise SystemExit(f"unknown parameter {k}; known: {sorted(P)}")
     P[k] = type(P[k])(v) if not isinstance(P[k], bool) else v.lower() in ("1", "true", "yes")
+if "disruption_cap" in P and not any(kv.split("=",1)[0] == "retained_target" for kv in _a.set):
+    P["retained_target"] = round(1 - P["disruption_cap"], 10)   # Nov 5 fix: retention follows an overridden cap unless retained_target is set explicitly
 BOOK_INDEX = SEG["book_index"]          # Book Index is the source of truth for book -> region
 NEW_BOOKS = SEG["new_books"]            # empty books that count in the target but cannot be locked to
 HARD = SEG["hard_lock_rules"]           # SEGMENT SPECIFIC: columns that define golden tickets and first purchases
