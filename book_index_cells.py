@@ -49,7 +49,7 @@ def parse(csv_path, book_token, expect_segment=None, expect_country=None):
         if b in books: prob.append(f"{b}: book appears more than once"); continue
         cv, cr, chv, chr_, post, typ = g(r, "vertical"), g(r, "region"), g(r, "chg_vert"), g(r, "chg_region"), g(r, "post"), _n(g(r, "type"))
         if expect_segment and SEGMENT_ALIAS.get(g(r, "segment"), g(r, "segment")) != expect_segment: prob.append(f"{b}: Book Segment is '{g(r, 'segment')}', expected '{expect_segment}'")
-        if expect_country and g(r, "country") != expect_country: prob.append(f"{b}: Book Country is '{g(r, 'country')}', expected '{expect_country}'")
+        if expect_country and g(r, "country") not in (expect_country, expect_country + " PVT"): prob.append(f"{b}: Book Country is '{g(r, 'country')}', expected '{expect_country}'")
         if cv not in VERTICALS: prob.append(f"{b}: Account Book Industry Archetype '{cv}' is not one of {VERTICALS}")
         if cr not in REGIONS: prob.append(f"{b}: FY28 Assigned Region '{cr}' is not one of {REGIONS}")
         if bool(chv) != bool(chr_): prob.append(f"{b}: only one of Change: Vertical ('{chv}') and Change: Region ('{chr_}') is filled")

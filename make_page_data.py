@@ -91,6 +91,11 @@ if os.path.exists(gp):
     g = pd.read_csv(gp).replace({np.nan: None}); gr = g.to_dict("records")
     for i, x in enumerate(gr): x["run_key"] = rk; x["rk_id"] = f"{rk}|{i:02d}"
     dump("data_gaps", gr)
+    gq = f"{run}/data_gap_rows.csv"   # Nov 5: rows behind each data-gap check (account id, ult parent id) for the page drill-down; one small file per run
+    if os.path.exists(gq):
+        gx = pd.read_csv(gq, dtype=str, keep_default_na=False).to_dict("records")
+        for i, x in enumerate(gx): x["run_key"] = rk; x["rk_id"] = f"{rk}|{i}"
+        dump(f"gap_rows_{seg}_{it}", gx)
 lp = f"{run}/fullcast_lock_upload.csv"
 if os.path.exists(lp):
     lk0 = pd.read_csv(lp, keep_default_na=False)

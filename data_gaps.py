@@ -4,7 +4,16 @@ import pandas as pd, numpy as np
 
 def run(df, m, P, book_index, hard_cols, out_path):
     R = []
+    # Nov 5: rows with no Account ID are formula rows filled down past the last account (DBX_5Nov: 2,329 of them). They are not accounts, so every check skips them; they are not counted anywhere on this tab, not even as an info line.
+    _blank = df["Account: ID"].str.strip() == ""
+    _nblank = int(_blank.sum())
+    df = df[~_blank]; m = m[m["Account: ID"].str.strip() != ""]
+    GAP_ROWS, GAP_CAP = [], 5000   # Nov 5: one row per flagged account (account id, ult parent id), up to 5,000 per check and scope, for the page drill-down and CSV
+    _par = dict(zip(df["Account: ID"], df["Account: Ult Parent ID"]))
     def add(check, scope, n, total, severity, example_ids, note):
+        if isinstance(example_ids, pd.Series) and n:
+            for _a in list(example_ids)[:GAP_CAP]:
+                GAP_ROWS.append(dict(scope=scope, check=check, account_id=_a, ult_parent_id=_par.get(_a, "")))
         R.append(dict(check=check, scope=scope, rows=int(n), of_rows=int(total), severity=severity if n else "ok",
                       examples="; ".join(map(str, list(example_ids)[:5])), note=note))
     acv = pd.to_numeric(df["active_acv_usd"], errors="coerce")
@@ -32,4 +41,5 @@ def run(df, m, P, book_index, hard_cols, out_path):
     ps = m.groupby("Account: Ult Parent ID")["Book: Name"].nunique()
     add("Hierarchy split across books", "segment", (ps > 1).sum(), ps.shape[0], "flag", ps[ps > 1].index, "Children booked differently from the parent (mixed hierarchies list).")
     pd.DataFrame(R).to_csv(out_path, index=False)
+    pd.DataFrame(GAP_ROWS, columns=["scope", "check", "account_id", "ult_parent_id"]).to_csv(out_path.replace("data_gaps.csv", "data_gap_rows.csv"), index=False)
     return R

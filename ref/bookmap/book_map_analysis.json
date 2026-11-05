@@ -1,0 +1,629 @@
+{
+ "avg_bear_per_book": 881601.1254545454,
+ "books": 88,
+ "baseline": [
+  {
+   "cell": "Transportation|Midwest",
+   "books": 12,
+   "supply": 9926831.96,
+   "avg": 827235.9967,
+   "dev": -0.0617
+  },
+  {
+   "cell": "Transportation|Northeast",
+   "books": 7,
+   "supply": 7266051.77,
+   "avg": 1038007.3957,
+   "dev": 0.1774
+  },
+  {
+   "cell": "Transportation|Southeast",
+   "books": 7,
+   "supply": 6683475.77,
+   "avg": 954782.2529,
+   "dev": 0.083
+  },
+  {
+   "cell": "Transportation|TOLA",
+   "books": 9,
+   "supply": 7942060.79,
+   "avg": 882451.1989,
+   "dev": 0.001
+  },
+  {
+   "cell": "Transportation|West",
+   "books": 6,
+   "supply": 5430928.11,
+   "avg": 905154.685,
+   "dev": 0.0267
+  },
+  {
+   "cell": "Construction|Midwest",
+   "books": 4,
+   "supply": 4056842.2,
+   "avg": 1014210.55,
+   "dev": 0.1504
+  },
+  {
+   "cell": "Construction|Northeast",
+   "books": 3,
+   "supply": 2689248.88,
+   "avg": 896416.2933,
+   "dev": 0.0168
+  },
+  {
+   "cell": "Construction|Southeast",
+   "books": 4,
+   "supply": 3033599.45,
+   "avg": 758399.8625,
+   "dev": -0.1397
+  },
+  {
+   "cell": "Construction|TOLA",
+   "books": 4,
+   "supply": 4205512.95,
+   "avg": 1051378.2375,
+   "dev": 0.1926
+  },
+  {
+   "cell": "Construction|West",
+   "books": 5,
+   "supply": 4839280.9,
+   "avg": 967856.18,
+   "dev": 0.0978
+  },
+  {
+   "cell": "Field Services|Midwest",
+   "books": 5,
+   "supply": 3659427.91,
+   "avg": 731885.582,
+   "dev": -0.1698
+  },
+  {
+   "cell": "Field Services|Northeast",
+   "books": 3,
+   "supply": 2251668.4,
+   "avg": 750556.1333,
+   "dev": -0.1486
+  },
+  {
+   "cell": "Field Services|Southeast",
+   "books": 5,
+   "supply": 4686433.09,
+   "avg": 937286.618,
+   "dev": 0.0632
+  },
+  {
+   "cell": "Field Services|TOLA",
+   "books": 8,
+   "supply": 5639166.69,
+   "avg": 704895.8362,
+   "dev": -0.2004
+  },
+  {
+   "cell": "Field Services|West",
+   "books": 6,
+   "supply": 5270370.17,
+   "avg": 878395.0283,
+   "dev": -0.0036
+  }
+ ],
+ "baseline_worst": 0.20043677815569694,
+ "adjacency": {
+  "West": [
+   "Midwest",
+   "TOLA"
+  ],
+  "Midwest": [
+   "West",
+   "TOLA",
+   "Northeast",
+   "Southeast"
+  ],
+  "TOLA": [
+   "West",
+   "Midwest",
+   "Northeast",
+   "Southeast"
+  ],
+  "Northeast": [
+   "Midwest",
+   "TOLA",
+   "Southeast"
+  ],
+  "Southeast": [
+   "Midwest",
+   "TOLA",
+   "Northeast"
+  ]
+ },
+ "free_books_only": {
+  "n_moves": 4,
+  "after_worst": 0.14864431128493227,
+  "after": [
+   {
+    "index": "Transportation|Midwest",
+    "books": 11,
+    "supply": 9926831.96,
+    "avg": 902439.2691,
+    "dev": 0.0236
+   },
+   {
+    "index": "Transportation|Northeast",
+    "books": 8,
+    "supply": 7266051.77,
+    "avg": 908256.4712,
+    "dev": 0.0302
+   },
+   {
+    "index": "Transportation|Southeast",
+    "books": 8,
+    "supply": 6683475.77,
+    "avg": 835434.4712,
+    "dev": -0.0524
+   },
+   {
+    "index": "Transportation|TOLA",
+    "books": 9,
+    "supply": 7942060.79,
+    "avg": 882451.1989,
+    "dev": 0.001
+   },
+   {
+    "index": "Transportation|West",
+    "books": 6,
+    "supply": 5430928.11,
+    "avg": 905154.685,
+    "dev": 0.0267
+   },
+   {
+    "index": "Construction|Midwest",
+    "books": 5,
+    "supply": 4056842.2,
+    "avg": 811368.44,
+    "dev": -0.0797
+   },
+   {
+    "index": "Construction|Northeast",
+    "books": 3,
+    "supply": 2689248.88,
+    "avg": 896416.2933,
+    "dev": 0.0168
+   },
+   {
+    "index": "Construction|Southeast",
+    "books": 4,
+    "supply": 3033599.45,
+    "avg": 758399.8625,
+    "dev": -0.1397
+   },
+   {
+    "index": "Construction|TOLA",
+    "books": 5,
+    "supply": 4205512.95,
+    "avg": 841102.59,
+    "dev": -0.0459
+   },
+   {
+    "index": "Construction|West",
+    "books": 5,
+    "supply": 4839280.9,
+    "avg": 967856.18,
+    "dev": 0.0978
+   },
+   {
+    "index": "Field Services|Midwest",
+    "books": 4,
+    "supply": 3659427.91,
+    "avg": 914856.9775,
+    "dev": 0.0377
+   },
+   {
+    "index": "Field Services|Northeast",
+    "books": 3,
+    "supply": 2251668.4,
+    "avg": 750556.1333,
+    "dev": -0.1486
+   },
+   {
+    "index": "Field Services|Southeast",
+    "books": 5,
+    "supply": 4686433.09,
+    "avg": 937286.618,
+    "dev": 0.0632
+   },
+   {
+    "index": "Field Services|TOLA",
+    "books": 6,
+    "supply": 5639166.69,
+    "avg": 939861.115,
+    "dev": 0.0661
+   },
+   {
+    "index": "Field Services|West",
+    "books": 6,
+    "supply": 5270370.17,
+    "avg": 878395.0283,
+    "dev": -0.0036
+   }
+  ],
+  "moves": [
+   {
+    "book": "COR_PVT_NA_US_3079",
+    "type": "FY28 New Hire",
+    "frm": "Field Services|TOLA",
+    "to": "Transportation|Northeast",
+    "hiers": 0,
+    "hl_bear": 0,
+    "own_vertical_share": null,
+    "acct_in_target_region": null
+   },
+   {
+    "book": "COR_PVT_NA_US_3085",
+    "type": "FY28 New Hire",
+    "frm": "Field Services|Midwest",
+    "to": "Construction|TOLA",
+    "hiers": 0,
+    "hl_bear": 0,
+    "own_vertical_share": null,
+    "acct_in_target_region": null
+   },
+   {
+    "book": "COR_PVT_NA_US_3081",
+    "type": "FY28 New Hire",
+    "frm": "Transportation|Midwest",
+    "to": "Construction|Midwest",
+    "hiers": 0,
+    "hl_bear": 0,
+    "own_vertical_share": null,
+    "acct_in_target_region": null
+   },
+   {
+    "book": "COR_PVT_NA_US_3080",
+    "type": "FY28 New Hire",
+    "frm": "Field Services|TOLA",
+    "to": "Transportation|Southeast",
+    "hiers": 0,
+    "hl_bear": 0,
+    "own_vertical_share": null,
+    "acct_in_target_region": null
+   }
+  ]
+ },
+ "eligible_books": {
+  "n_moves": 4,
+  "after_worst": 0.14864431128493227,
+  "after": [
+   {
+    "index": "Transportation|Midwest",
+    "books": 11,
+    "supply": 9926831.96,
+    "avg": 902439.2691,
+    "dev": 0.0236
+   },
+   {
+    "index": "Transportation|Northeast",
+    "books": 8,
+    "supply": 7266051.77,
+    "avg": 908256.4712,
+    "dev": 0.0302
+   },
+   {
+    "index": "Transportation|Southeast",
+    "books": 8,
+    "supply": 6683475.77,
+    "avg": 835434.4712,
+    "dev": -0.0524
+   },
+   {
+    "index": "Transportation|TOLA",
+    "books": 9,
+    "supply": 7942060.79,
+    "avg": 882451.1989,
+    "dev": 0.001
+   },
+   {
+    "index": "Transportation|West",
+    "books": 6,
+    "supply": 5430928.11,
+    "avg": 905154.685,
+    "dev": 0.0267
+   },
+   {
+    "index": "Construction|Midwest",
+    "books": 5,
+    "supply": 4056842.2,
+    "avg": 811368.44,
+    "dev": -0.0797
+   },
+   {
+    "index": "Construction|Northeast",
+    "books": 3,
+    "supply": 2689248.88,
+    "avg": 896416.2933,
+    "dev": 0.0168
+   },
+   {
+    "index": "Construction|Southeast",
+    "books": 4,
+    "supply": 3033599.45,
+    "avg": 758399.8625,
+    "dev": -0.1397
+   },
+   {
+    "index": "Construction|TOLA",
+    "books": 5,
+    "supply": 4205512.95,
+    "avg": 841102.59,
+    "dev": -0.0459
+   },
+   {
+    "index": "Construction|West",
+    "books": 5,
+    "supply": 4839280.9,
+    "avg": 967856.18,
+    "dev": 0.0978
+   },
+   {
+    "index": "Field Services|Midwest",
+    "books": 4,
+    "supply": 3659427.91,
+    "avg": 914856.9775,
+    "dev": 0.0377
+   },
+   {
+    "index": "Field Services|Northeast",
+    "books": 3,
+    "supply": 2251668.4,
+    "avg": 750556.1333,
+    "dev": -0.1486
+   },
+   {
+    "index": "Field Services|Southeast",
+    "books": 5,
+    "supply": 4686433.09,
+    "avg": 937286.618,
+    "dev": 0.0632
+   },
+   {
+    "index": "Field Services|TOLA",
+    "books": 6,
+    "supply": 5639166.69,
+    "avg": 939861.115,
+    "dev": 0.0661
+   },
+   {
+    "index": "Field Services|West",
+    "books": 6,
+    "supply": 5270370.17,
+    "avg": 878395.0283,
+    "dev": -0.0036
+   }
+  ],
+  "moves": [
+   {
+    "book": "COR_PVT_NA_US_3079",
+    "type": "FY28 New Hire",
+    "frm": "Field Services|TOLA",
+    "to": "Transportation|Northeast",
+    "hiers": 0,
+    "hl_bear": 0,
+    "own_vertical_share": null,
+    "acct_in_target_region": null
+   },
+   {
+    "book": "COR_PVT_NA_US_3085",
+    "type": "FY28 New Hire",
+    "frm": "Field Services|Midwest",
+    "to": "Construction|TOLA",
+    "hiers": 0,
+    "hl_bear": 0,
+    "own_vertical_share": null,
+    "acct_in_target_region": null
+   },
+   {
+    "book": "COR_PVT_NA_US_3081",
+    "type": "FY28 New Hire",
+    "frm": "Transportation|Midwest",
+    "to": "Construction|Midwest",
+    "hiers": 0,
+    "hl_bear": 0,
+    "own_vertical_share": null,
+    "acct_in_target_region": null
+   },
+   {
+    "book": "COR_PVT_NA_US_3080",
+    "type": "FY28 New Hire",
+    "frm": "Field Services|TOLA",
+    "to": "Transportation|Southeast",
+    "hiers": 0,
+    "hl_bear": 0,
+    "own_vertical_share": null,
+    "acct_in_target_region": null
+   }
+  ]
+ },
+ "any_book_info_only": {
+  "n_moves": 7,
+  "after_worst": 0.14864431128493227,
+  "after": [
+   {
+    "index": "Transportation|Midwest",
+    "books": 10,
+    "supply": 8770175.04,
+    "avg": 877017.504,
+    "dev": -0.0052
+   },
+   {
+    "index": "Transportation|Northeast",
+    "books": 9,
+    "supply": 8106591.45,
+    "avg": 900732.3833,
+    "dev": 0.0217
+   },
+   {
+    "index": "Transportation|Southeast",
+    "books": 8,
+    "supply": 6999593.01,
+    "avg": 874949.1262,
+    "dev": -0.0075
+   },
+   {
+    "index": "Transportation|TOLA",
+    "books": 9,
+    "supply": 7942060.79,
+    "avg": 882451.1989,
+    "dev": 0.001
+   },
+   {
+    "index": "Transportation|West",
+    "books": 6,
+    "supply": 5430928.11,
+    "avg": 905154.685,
+    "dev": 0.0267
+   },
+   {
+    "index": "Construction|Midwest",
+    "books": 5,
+    "supply": 4413452.02,
+    "avg": 882690.404,
+    "dev": 0.0012
+   },
+   {
+    "index": "Construction|Northeast",
+    "books": 3,
+    "supply": 2689248.88,
+    "avg": 896416.2933,
+    "dev": 0.0168
+   },
+   {
+    "index": "Construction|Southeast",
+    "books": 3,
+    "supply": 2676989.63,
+    "avg": 892329.8767,
+    "dev": 0.0122
+   },
+   {
+    "index": "Construction|TOLA",
+    "books": 5,
+    "supply": 4205512.95,
+    "avg": 841102.59,
+    "dev": -0.0459
+   },
+   {
+    "index": "Construction|West",
+    "books": 6,
+    "supply": 5100794.12,
+    "avg": 850132.3533,
+    "dev": -0.0357
+   },
+   {
+    "index": "Field Services|Midwest",
+    "books": 5,
+    "supply": 4418256.83,
+    "avg": 883651.366,
+    "dev": 0.0023
+   },
+   {
+    "index": "Field Services|Northeast",
+    "books": 3,
+    "supply": 2251668.4,
+    "avg": 750556.1333,
+    "dev": -0.1486
+   },
+   {
+    "index": "Field Services|Southeast",
+    "books": 5,
+    "supply": 4686433.09,
+    "avg": 937286.618,
+    "dev": 0.0632
+   },
+   {
+    "index": "Field Services|TOLA",
+    "books": 6,
+    "supply": 5377653.47,
+    "avg": 896275.5783,
+    "dev": 0.0166
+   },
+   {
+    "index": "Field Services|West",
+    "books": 5,
+    "supply": 4511541.25,
+    "avg": 902308.25,
+    "dev": 0.0235
+   }
+  ],
+  "moves": [
+   {
+    "book": "COR_PVT_NA_US_3079",
+    "type": "FY28 New Hire",
+    "frm": "Field Services|TOLA",
+    "to": "Transportation|Northeast",
+    "hiers": 0,
+    "hl_bear": 0,
+    "own_vertical_share": null,
+    "acct_in_target_region": null
+   },
+   {
+    "book": "COR_PVT_NA_US_3085",
+    "type": "FY28 New Hire",
+    "frm": "Field Services|Midwest",
+    "to": "Construction|TOLA",
+    "hiers": 0,
+    "hl_bear": 0,
+    "own_vertical_share": null,
+    "acct_in_target_region": null
+   },
+   {
+    "book": "COR_PVT_NA_US_3064",
+    "type": "FY27 AE",
+    "frm": "Construction|Southeast",
+    "to": "Construction|Midwest",
+    "hiers": 39,
+    "hl_bear": 356610,
+    "own_vertical_share": 0.775,
+    "acct_in_target_region": 0.8717948717948718
+   },
+   {
+    "book": "COR_PVT_NA_US_3007",
+    "type": "FY27 AE",
+    "frm": "Transportation|Midwest",
+    "to": "Transportation|Southeast",
+    "hiers": 22,
+    "hl_bear": 316117,
+    "own_vertical_share": 0.5454545454545454,
+    "acct_in_target_region": 0.45454545454545453
+   },
+   {
+    "book": "COR_PVT_NA_US_3028",
+    "type": "FY27 AE",
+    "frm": "Field Services|TOLA",
+    "to": "Construction|West",
+    "hiers": 44,
+    "hl_bear": 261513,
+    "own_vertical_share": 0.5227272727272727,
+    "acct_in_target_region": 0.6590909090909091
+   },
+   {
+    "book": "COR_PVT_NA_US_3039",
+    "type": "FY27 AE",
+    "frm": "Transportation|Midwest",
+    "to": "Transportation|Northeast",
+    "hiers": 41,
+    "hl_bear": 840540,
+    "own_vertical_share": 0.8095238095238095,
+    "acct_in_target_region": 0.8536585365853658
+   },
+   {
+    "book": "COR_PVT_NA_US_3056",
+    "type": "FY27 AE",
+    "frm": "Field Services|West",
+    "to": "Field Services|Midwest",
+    "hiers": 23,
+    "hl_bear": 758829,
+    "own_vertical_share": 0.7083333333333334,
+    "acct_in_target_region": 0.782608695652174
+   }
+  ]
+ }
+}
