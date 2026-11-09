@@ -1,0 +1,895 @@
+{
+ "segment_label": "Core United States",
+ "_notes": "SEGMENT SPECIFIC: COR US. Created Nov 5 from Master_ FY28 Account Carve - Book Mapping_ Detail_5Nov_v2.csv and DBX_5Nov_v4.csv. Balances BEAR and customers per CELL (vertical x region), same layout as MM US: regions West, TOLA, Midwest, Northeast, Southeast; verticals Transportation, Construction, Field Services. A book's cell = 'FY28 Account Book Industry Archetype' x 'FY28 Assigned Region' (Book Index v2 format). Segment test = DBX column U 'Carving Account Book Segment (Account Id)' = Core; country test = DBX billing_country = United States (Owner, Nov 5). Book Index 'Book Segment' reads 'COR'. A hierarchy's vertical = DBX 'AI Model Industry Archetype' on the ULTIMATE PARENT; any other value = left-out hierarchy (never soft-locked, still honors a hard lock, flagged). Hard lock = any non-blank value in DBX_5Nov_v4 column BA 'Hard Lock: COR_US_PVT' (Owner corrected column BA Nov 5; v4 holds 'FY28 Lock: GT' plus 'FY28 Soft Lock: Renewals' and 'Ownership' labels). ASSUMPTION TO CONFIRM: all remaining non-blank values count as hard locks. Disruption cap 50% (Owner, Nov 5), retained target 50%, BEAR band 5%. Fullcast: plan FY28 Master Carve > All Companies > NA > US > Private > Core. Book nodes not yet looked up. new_books = books with no accounts in the DBX file used to build this file.",
+ "params": {
+  "segment_name": "COR US",
+  "book_filter": "COR_PVT_NA_US",
+  "quebec_book_token": "_QC_",
+  "fy28_segment": "Core",
+  "country": "United States",
+  "retained_target": 0.5,
+  "disruption_cap": 0.5,
+  "bear_band": 0.05,
+  "edge_pct": 0.01,
+  "free_room_flag": 0.15,
+  "pool_ratio_flag": 1.25,
+  "disruption_warn": 0.35,
+  "forced_pct_flag": 0.3,
+  "big_hier_pct": 0.25,
+  "cust_dev_flag": 0.15,
+  "cust_threshold": 100,
+  "fp_cutoff": "05/01/2026",
+  "ranking": "stratified",
+  "include_new_books_in_target": true,
+  "balance_excludes_quebec_parent": false,
+  "quebec_soft_lock_in_qc_books": false,
+  "include_incoming_in_target": true,
+  "quebec_exception": false,
+  "customer_rule": "any_account"
+ },
+ "balancing_metrics": [
+  "Aggregated BEAR per cell",
+  "Aggregate customer count per cell"
+ ],
+ "verticals": {
+  "source_column": "AI Model Industry Archetype",
+  "values": [
+   "Transportation",
+   "Construction",
+   "Field Services"
+  ],
+  "stop_on_raw_values": [
+   "Passenger Transit",
+   "Rental and leasing services"
+  ],
+  "_note": "Upstream formula already maps Passenger Transit to Transportation and Rental and leasing services to Construction; a raw value here means the export skipped it and the run stops.",
+  "tiebreak": [
+   "customer_share",
+   "geo_and_vertical_aligned",
+   "geo_aligned",
+   "vertical_aligned",
+   "window_centre"
+  ]
+ },
+ "book_index": {
+  "COR_PVT_NA_US_3000": "TOLA",
+  "COR_PVT_NA_US_3001": "Southeast",
+  "COR_PVT_NA_US_3002": "Midwest",
+  "COR_PVT_NA_US_3003": "Southeast",
+  "COR_PVT_NA_US_3004": "Southeast",
+  "COR_PVT_NA_US_3005": "TOLA",
+  "COR_PVT_NA_US_3006": "Midwest",
+  "COR_PVT_NA_US_3007": "Midwest",
+  "COR_PVT_NA_US_3008": "TOLA",
+  "COR_PVT_NA_US_3009": "TOLA",
+  "COR_PVT_NA_US_3010": "West",
+  "COR_PVT_NA_US_3011": "TOLA",
+  "COR_PVT_NA_US_3012": "West",
+  "COR_PVT_NA_US_3013": "West",
+  "COR_PVT_NA_US_3014": "TOLA",
+  "COR_PVT_NA_US_3015": "Midwest",
+  "COR_PVT_NA_US_3016": "TOLA",
+  "COR_PVT_NA_US_3017": "TOLA",
+  "COR_PVT_NA_US_3018": "TOLA",
+  "COR_PVT_NA_US_3019": "Northeast",
+  "COR_PVT_NA_US_3020": "TOLA",
+  "COR_PVT_NA_US_3021": "Southeast",
+  "COR_PVT_NA_US_3022": "West",
+  "COR_PVT_NA_US_3023": "Midwest",
+  "COR_PVT_NA_US_3024": "TOLA",
+  "COR_PVT_NA_US_3025": "Southeast",
+  "COR_PVT_NA_US_3026": "TOLA",
+  "COR_PVT_NA_US_3027": "Northeast",
+  "COR_PVT_NA_US_3028": "TOLA",
+  "COR_PVT_NA_US_3029": "TOLA",
+  "COR_PVT_NA_US_3030": "Southeast",
+  "COR_PVT_NA_US_3031": "Southeast",
+  "COR_PVT_NA_US_3032": "Southeast",
+  "COR_PVT_NA_US_3033": "Midwest",
+  "COR_PVT_NA_US_3034": "Midwest",
+  "COR_PVT_NA_US_3035": "Northeast",
+  "COR_PVT_NA_US_3036": "Midwest",
+  "COR_PVT_NA_US_3037": "Northeast",
+  "COR_PVT_NA_US_3038": "Northeast",
+  "COR_PVT_NA_US_3039": "Midwest",
+  "COR_PVT_NA_US_3040": "Southeast",
+  "COR_PVT_NA_US_3041": "Midwest",
+  "COR_PVT_NA_US_3042": "Northeast",
+  "COR_PVT_NA_US_3043": "Southeast",
+  "COR_PVT_NA_US_3044": "West",
+  "COR_PVT_NA_US_3045": "West",
+  "COR_PVT_NA_US_3046": "Northeast",
+  "COR_PVT_NA_US_3047": "Northeast",
+  "COR_PVT_NA_US_3048": "Southeast",
+  "COR_PVT_NA_US_3049": "Midwest",
+  "COR_PVT_NA_US_3050": "Northeast",
+  "COR_PVT_NA_US_3051": "TOLA",
+  "COR_PVT_NA_US_3052": "Southeast",
+  "COR_PVT_NA_US_3053": "West",
+  "COR_PVT_NA_US_3054": "West",
+  "COR_PVT_NA_US_3055": "West",
+  "COR_PVT_NA_US_3056": "West",
+  "COR_PVT_NA_US_3057": "Midwest",
+  "COR_PVT_NA_US_3058": "West",
+  "COR_PVT_NA_US_3059": "TOLA",
+  "COR_PVT_NA_US_3060": "Southeast",
+  "COR_PVT_NA_US_3061": "West",
+  "COR_PVT_NA_US_3062": "Northeast",
+  "COR_PVT_NA_US_3063": "Midwest",
+  "COR_PVT_NA_US_3064": "Southeast",
+  "COR_PVT_NA_US_3065": "West",
+  "COR_PVT_NA_US_3066": "TOLA",
+  "COR_PVT_NA_US_3067": "Midwest",
+  "COR_PVT_NA_US_3068": "TOLA",
+  "COR_PVT_NA_US_3069": "Northeast",
+  "COR_PVT_NA_US_3070": "Midwest",
+  "COR_PVT_NA_US_3071": "Southeast",
+  "COR_PVT_NA_US_3073": "West",
+  "COR_PVT_NA_US_3076": "West",
+  "COR_PVT_NA_US_3077": "West",
+  "COR_PVT_NA_US_3078": "West",
+  "COR_PVT_NA_US_3079": "Northeast",
+  "COR_PVT_NA_US_3080": "Southeast",
+  "COR_PVT_NA_US_3081": "Midwest",
+  "COR_PVT_NA_US_3082": "Midwest",
+  "COR_PVT_NA_US_3083": "Midwest",
+  "COR_PVT_NA_US_3084": "Midwest",
+  "COR_PVT_NA_US_3085": "TOLA",
+  "COR_PVT_NA_US_3086": "Midwest",
+  "COR_PVT_NA_US_3087": "Southeast",
+  "COR_PVT_NA_US_3088": "TOLA",
+  "COR_PVT_NA_US_3089": "Northeast",
+  "COR_PVT_NA_US_3090": "Northeast"
+ },
+ "book_cells": {
+  "COR_PVT_NA_US_3000": {
+   "vertical": "Construction",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "TOLA",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3001": {
+   "vertical": "Field Services",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Southeast",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3002": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3003": {
+   "vertical": "Field Services",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Southeast",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3004": {
+   "vertical": "Field Services",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Southeast",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3005": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3006": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3007": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3008": {
+   "vertical": "Construction",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "TOLA",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3009": {
+   "vertical": "Field Services",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "TOLA",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3010": {
+   "vertical": "Construction",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "West",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3011": {
+   "vertical": "Field Services",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "TOLA",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3012": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3013": {
+   "vertical": "Construction",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "West",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3014": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3015": {
+   "vertical": "Construction",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Midwest",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3016": {
+   "vertical": "Construction",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "TOLA",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3017": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3018": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3019": {
+   "vertical": "Construction",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Northeast",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3020": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3021": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3022": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3023": {
+   "vertical": "Construction",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Midwest",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3024": {
+   "vertical": "Construction",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "TOLA",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3025": {
+   "vertical": "Field Services",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Southeast",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3026": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3027": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3028": {
+   "vertical": "Field Services",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "TOLA",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3029": {
+   "vertical": "Field Services",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "TOLA",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3030": {
+   "vertical": "Construction",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Southeast",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3031": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3032": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3033": {
+   "vertical": "Construction",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Midwest",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3034": {
+   "vertical": "Field Services",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Midwest",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3035": {
+   "vertical": "Construction",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Northeast",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3036": {
+   "vertical": "Construction",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Midwest",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3037": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3038": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3039": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3040": {
+   "vertical": "Field Services",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Southeast",
+   "type": "FY27 AE,"
+  },
+  "COR_PVT_NA_US_3041": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3042": {
+   "vertical": "Construction",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Northeast",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3043": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3044": {
+   "vertical": "Construction",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "West",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3045": {
+   "vertical": "Construction",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "West",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3046": {
+   "vertical": "Field Services",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Northeast",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3047": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3048": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3049": {
+   "vertical": "Field Services",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Midwest",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3050": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3051": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3052": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3053": {
+   "vertical": "Field Services",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "West",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3054": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3055": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3056": {
+   "vertical": "Field Services",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "West",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3057": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3058": {
+   "vertical": "Construction",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "West",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3059": {
+   "vertical": "Field Services",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "TOLA",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3060": {
+   "vertical": "Construction",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Southeast",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3061": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3062": {
+   "vertical": "Field Services",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Northeast",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3063": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3064": {
+   "vertical": "Construction",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Southeast",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3065": {
+   "vertical": "Field Services",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "West",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3066": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3067": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3068": {
+   "vertical": "Field Services",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "TOLA",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3069": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3070": {
+   "vertical": "Field Services",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Midwest",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3071": {
+   "vertical": "Construction",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Southeast",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3073": {
+   "vertical": "Field Services",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "West",
+   "type": "FY27 AE"
+  },
+  "COR_PVT_NA_US_3076": {
+   "vertical": "Transportation",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "West",
+   "type": "FY28 New Hire"
+  },
+  "COR_PVT_NA_US_3077": {
+   "vertical": "Field Services",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "West",
+   "type": "FY28 New Hire"
+  },
+  "COR_PVT_NA_US_3078": {
+   "vertical": "Field Services",
+   "region": "West",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "West",
+   "type": "FY28 New Hire"
+  },
+  "COR_PVT_NA_US_3079": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "FY28 New Hire"
+  },
+  "COR_PVT_NA_US_3080": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "FY28 New Hire"
+  },
+  "COR_PVT_NA_US_3081": {
+   "vertical": "Construction",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "Midwest",
+   "type": "FY28 New Hire"
+  },
+  "COR_PVT_NA_US_3082": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "FY28 New Hire"
+  },
+  "COR_PVT_NA_US_3083": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "FY28 New Hire"
+  },
+  "COR_PVT_NA_US_3084": {
+   "vertical": "Transportation",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Midwest",
+   "type": "FY28 New Hire"
+  },
+  "COR_PVT_NA_US_3085": {
+   "vertical": "Construction",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Construction",
+   "current_region": "TOLA",
+   "type": "FY28 New Hire"
+  },
+  "COR_PVT_NA_US_3086": {
+   "vertical": "Field Services",
+   "region": "Midwest",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Midwest",
+   "type": "FY28 New Hire"
+  },
+  "COR_PVT_NA_US_3087": {
+   "vertical": "Transportation",
+   "region": "Southeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Southeast",
+   "type": "FY28 New Hire"
+  },
+  "COR_PVT_NA_US_3088": {
+   "vertical": "Transportation",
+   "region": "TOLA",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "TOLA",
+   "type": "FY28 New Hire"
+  },
+  "COR_PVT_NA_US_3089": {
+   "vertical": "Transportation",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Transportation",
+   "current_region": "Northeast",
+   "type": "FY28 New Hire"
+  },
+  "COR_PVT_NA_US_3090": {
+   "vertical": "Field Services",
+   "region": "Northeast",
+   "changed": false,
+   "current_vertical": "Field Services",
+   "current_region": "Northeast",
+   "type": "FY28 New Hire"
+  }
+ },
+ "new_books": [
+  "COR_PVT_NA_US_3076",
+  "COR_PVT_NA_US_3077",
+  "COR_PVT_NA_US_3078",
+  "COR_PVT_NA_US_3079",
+  "COR_PVT_NA_US_3080",
+  "COR_PVT_NA_US_3081",
+  "COR_PVT_NA_US_3082",
+  "COR_PVT_NA_US_3083",
+  "COR_PVT_NA_US_3084",
+  "COR_PVT_NA_US_3085",
+  "COR_PVT_NA_US_3086",
+  "COR_PVT_NA_US_3087",
+  "COR_PVT_NA_US_3088",
+  "COR_PVT_NA_US_3089",
+  "COR_PVT_NA_US_3090"
+ ],
+ "hard_lock_rules": {
+  "_note": "Owner Nov 5: the hard locks are the non-blank values of this DBX column (BA, corrected in DBX_5Nov_v4). Values present: FY28 Lock: GT, FY28 Soft Lock: Renewals, FY28 Soft Lock: Ownership, and both together. Assumption: all count; change to a values filter if only GT should.",
+  "columns": [
+   "Hard Lock: COR_US_PVT"
+  ]
+ },
+ "fullcast": {
+  "plan": "FY28 Master Carve c94f62db-c942-4dca-bcc9-5e18d06804cf",
+  "core_node": "f9722f95-3779-4ebf-a39c-393c113211d4",
+  "path": "FY28 Master Carve > All Companies > NA > US > Private > Core",
+  "book_nodes": null,
+  "_note": "Core node found Nov 5. Book node ids not looked up yet; read them live from the plan before the audit (the MM US ids saved in its settings file went stale)."
+ },
+ "other_lock_columns": [
+  "Hard Lock: MM_US_PVT",
+  "Hard Lock: MM_CA_PVT",
+  "Hard Lock: MM_MX_PVT",
+  "Hard Lock: SEL_US",
+  "Hard Lock: ENT_MX"
+ ],
+ "book_index_source": {
+  "file": "Master_ FY28 Account Carve - Book Mapping_ Detail_6Nov.csv",
+  "books": 88,
+  "changed_books": [],
+  "book_tag_changed": []
+ },
+ "open_decisions": [],
+ "mapping_note": "Nov 6: book mapping per Master_ FY28 Account Carve - Book Mapping_ Detail_6Nov (Book Map analysis Option A: 3079 Transportation-Northeast, 3080 Transportation-Southeast, 3081 Construction-Midwest, 3085 Construction-TOLA; all empty FY28 New Hire books). Hard lock = any non-blank in DBX column Hard Lock: COR_US_PVT (confirmed by Adam Nov 5)."
+}
