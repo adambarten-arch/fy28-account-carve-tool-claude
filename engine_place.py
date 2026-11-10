@@ -4,12 +4,14 @@ Priority order (Adam, Nov 4): 1 hard locks never move; 2 disruption cap (familie
 vertical only for MM US / COR US); 5 BEAR balance (weight w_bear); 6 customer-family balance (weight w_fam). Account count is information only.
 Phase A balances each home cell (vertical x region, or region) on weighted BEAR + customer families. Phase B trades across cells only for
 books still outside the BEAR band, in this order: other vertical in the same region, neighbor region same vertical, neighbor region other vertical.
+Nov 9 addition: per-book alignment goals (vert_align_goal for MM US / COR US, geo_align_goal for all segments; share of a book's accounts, None = off). The disruption cap still wins; pins
+prefer aligned families; a vertical / neighbor trade is allowed only if both books stay at or above the goal for the dimension it changes; BEAR and customer balance rank the allowed moves.
 Settings come from segment JSON "priorities" (weights, bands, adjacency); every value is recorded in run_meta. Pure python."""
 import math, bisect
 import pandas as pd
 
 DEFAULTS = dict(w_bear=3.0, w_fam=1.0, fam_band=0.10, count_band=0.10, lam=0.02, max_iter=3000, swap_sample=40, pair_width=8,
-                cross_region=True, trade_vertical=True, trade_iter=600, adjacency={})
+                cross_region=True, trade_vertical=True, trade_iter=600, adjacency={}, vert_align_goal=None, geo_align_goal=None)
 
 
 def _choose(us, k, avg):
@@ -21,8 +23,13 @@ def _choose(us, k, avg):
     return [us[int((i + 0.5) * n / k)] for i in range(k)]
 
 
-def run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None):
+def run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None):
     ep = {**DEFAULTS, **(ep or {})}
+    def _g(x):
+        if x in (None, ""): return None
+        x = float(x); return x / 100.0 if x > 1 else x
+    gv = _g(ep.get("vert_align_goal")) if VERT else None; gg = _g(ep.get("geo_align_goal"))
+    ep["vert_align_goal"], ep["geo_align_goal"] = gv, gg
     wb, wf = float(ep["w_bear"]), float(ep["w_fam"])
     def _f(b, f, T, F):
         return wb * ((b / T - 1.0) ** 2 if T > 0 else 0.0) + wf * ((f / F - 1.0) ** 2 if F > 0 else 0.0)
@@ -40,11 +47,42 @@ def run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None):
     load_b = {b: 0.0 for b in books}; load_a = {b: 0 for b in books}; load_f = {b: 0 for b in books}; fixed_cnt = {b: 0 for b in books}
     placed = {}; meta = {}; cls = {}; units = []; floaters = []
 
+    # ---- alignment helpers (account-count basis): a hierarchy's accounts are vertically aligned with a book when its vertical equals the book's;
+    # geo aligned = its accounts whose own geography equals the book's region (per account, from AGEO) ----
+    vert_of = dict(zip(h.hierarchy_id, h.vertical)) if VERT else {}
+    geo_of = dict(AGEO) if AGEO else {}
+    for _hid, _g0, _n0 in h[["hierarchy_id", "acct_geo", "accounts"]].itertuples(index=False): geo_of.setdefault(_hid, {_g0: int(_n0)})
+    if inc is not None and len(inc):
+        if VERT: vert_of.update(inc.groupby("Account: Ult Parent ID").vertical.first().to_dict())
+        for _uid, _s in inc.groupby("Account: Ult Parent ID"): geo_of[_uid] = _s.region.value_counts().to_dict()
+    _pc = {}
+    def _bp(b):
+        if b not in _pc: _pc[b] = parts(KEY(b))
+        return _pc[b]
+    def al_v(hid, b):
+        v = vert_of.get(hid, "")
+        return meta[hid][1] if (v and v == _bp(b)[0]) else 0
+    def al_g(hid, b): return int(geo_of.get(hid, {}).get(_bp(b)[1], 0))
+    fav = {b: 0 for b in books}; fag = {b: 0 for b in books}; held = set()
+    def _pin_pick(b, cand, k, avg):   # with goals on, pin the most aligned mismatched families first (ties keep the BEAR spacing)
+        if gv is None and gg is None: return _choose(cand, k, avg)
+        def frac(u):
+            a_ = max(u["acc"], 1); d_ = ([al_v(u["hid"], b) / a_] if gv is not None else []) + ([al_g(u["hid"], b) / a_] if gg is not None else [])
+            return sum(d_) / len(d_)
+        tiers = {}
+        for u in cand: tiers.setdefault(round(frac(u), 1), []).append(u)
+        out = []
+        for t in sorted(tiers, reverse=True):
+            if k - len(out) <= 0: break
+            out += _choose(tiers[t], min(k - len(out), len(tiers[t])), avg)
+        return out
+
     def _fix(hid, cur, book, outcome, acc, bear, cust):
         placed[hid] = (book, outcome)
         for d in (load_b, load_a, load_f, fixed_cnt): d.setdefault(book, 0)
         load_b[book] += bear; load_a[book] += acc; load_f[book] += cust
         if book == cur: fixed_cnt[book] += 1
+        fav[book] = fav.get(book, 0) + al_v(hid, book); fag[book] = fag.get(book, 0) + al_g(hid, book)
 
     quebec = []
     for r in h.to_dict("records"):
@@ -87,7 +125,7 @@ def run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None):
         need = req[b] - fixed_cnt[b] - al[b]
         if need > 0 and mis[b]:
             k = min(need, len(mis[b]))
-            for u in _choose(mis[b], k, (head[b] / max(req[b] - fixed_cnt[b], 1))):
+            for u in _pin_pick(b, mis[b], k, (head[b] / max(req[b] - fixed_cnt[b], 1))):
                 _pin.add(u["hid"]); _fix(u["hid"], b, b, "Retained (outside its own geography or cell; pinned to meet the retained floor)", u["acc"], u["bear"], u["cust"]); cls[u["hid"]] = "Mismatch kept (retained floor)"
     fl_by = {}
     for f in floaters:
@@ -100,7 +138,7 @@ def run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None):
     floaters = [f for f in floaters if f["hid"] not in _pin]
     units = [u for u in units if u["hid"] not in _pin]
 
-    MEGA = set(); MEM = {}; SB = {}; SF = {}; SA = {}; RET = {}; TBk = {}; TFk = {}; LO = {}; HI = {}; LF = {}; HF = {}
+    MEGA = set(); SVk = {}; SGk = {}; MEM = {}; SB = {}; SF = {}; SA = {}; RET = {}; TBk = {}; TFk = {}; LO = {}; HI = {}; LF = {}; HF = {}
     def okret(b, newret): return newret >= req[b] or newret >= RET[b]
     diag = {}
     for G, bl in gbooks.items():
@@ -185,9 +223,10 @@ def run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None):
         diag[G] = dict(books=n, target_bear=TB, target_accounts=TA, target_customer_families=TF, iterations=it, movable=len(mv))
         for b in bl:
             MEM[b] = mem[b]; SB[b] = sb[b]; SF[b] = sf[b]; SA[b] = sa[b]; RET[b] = ret[b]
+            SVk[b] = fav.get(b, 0) + sum(al_v(u["hid"], b) for u in mem[b]); SGk[b] = fag.get(b, 0) + sum(al_g(u["hid"], b) for u in mem[b])
             TBk[b] = TB; TFk[b] = TF; LO[b] = lo_b; HI[b] = hi_b; LF[b] = lo_f; HF[b] = hi_f
         for b in mega_here:   # held aside: not a trade partner, kept out of the balance
-            MEM[b] = []; SB[b] = load_b[b]; SF[b] = load_f[b]; SA[b] = load_a[b]; RET[b] = fixed_cnt[b]
+            MEM[b] = []; SB[b] = load_b[b]; SF[b] = load_f[b]; SA[b] = load_a[b]; RET[b] = fixed_cnt[b]; SVk[b] = fav.get(b, 0); SGk[b] = fag.get(b, 0)
             TBk[b] = TB; TFk[b] = TF; LO[b] = lo_b; HI[b] = hi_b; LF[b] = lo_f; HF[b] = hi_f
 
     # ---- Phase B: trades across cells, only for books still outside the BEAR band, lowest-priority attribute first ----
@@ -204,6 +243,13 @@ def run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None):
     allb = [b for b in books if b in MEM and b not in MEGA]
     def bv(b, x): T = TBk[b]; return ((max(0, x - HI[b]) + max(0, LO[b] - x)) / T) if T else 0.0
     def fv(b, x): T = TFk[b]; return ((max(0, x - HF[b]) + max(0, LF[b] - x)) / T) if T else 0.0
+    def _meets(nv, ng, nsa, dims):
+        if nsa <= 0: return True
+        return (("v" not in dims or gv is None or nv >= gv * nsa - 1e-9) and ("g" not in dims or gg is None or ng >= gg * nsa - 1e-9))
+    def gate(u, a, d, kl):   # a vertical / neighbor trade needs both books at or above the goal of the dimension it changes, after the move
+        if (gv is None and gg is None) or kl == "home": return True
+        dims = {"vertical": "v", "neighbor": "g", "neighbor+vertical": "vg"}[kl]; h_ = u["hid"]
+        return (_meets(SVk[a] - al_v(h_, a), SGk[a] - al_g(h_, a), SA[a] - u["acc"], dims) and _meets(SVk[d] + al_v(h_, d), SGk[d] + al_g(h_, d), SA[d] + u["acc"], dims))
     trades = 0
     for allowed in stages:
         for _ in range(ep["trade_iter"]):
@@ -228,7 +274,9 @@ def run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None):
                     if dbear > -1e-6: continue
                     dfam = fv(a, SF[a] - u["cust"]) + fv(d, SF[d] + u["cust"]) - fv(a, SF[a]) - fv(d, SF[d])
                     dl = wb * dbear + wf * dfam + ep["lam"] * (0 if u["inc"] else ((0 if d == u["cur"] else 1) - (0 if a == u["cur"] else 1)))
-                    if dl < best[0]: best = (dl, (u, a, d))
+                    if dl < best[0]:
+                        if not gate(u, a, d, kl): held.update(x for x in (a, d) if SB[x] > HI[x] or SB[x] < LO[x]); continue
+                        best = (dl, (u, a, d))
             for a in over:
                 ra_ = parts(KEY(a))[1]; ok_regs = {ra_} | adj.get(ra_, set())
                 for d in sorted((x for x in allb if parts(KEY(x))[1] in ok_regs and x != a), key=lambda x: SB[x] / TBk[x] if TBk[x] else 0)[:25]: consider(a, d)
@@ -238,7 +286,7 @@ def run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None):
             if best[1] is None: break
             u, a, d = best[1]
             MEM[a].remove(u); MEM[d].append(u); SB[a] -= u["bear"]; SB[d] += u["bear"]; SF[a] -= u["cust"]; SF[d] += u["cust"]; SA[a] -= u["acc"]; SA[d] += u["acc"]
-            RET[a] -= (u["cur"] == a); RET[d] += (u["cur"] == d); trades += 1
+            RET[a] -= (u["cur"] == a); RET[d] += (u["cur"] == d); SVk[a] -= al_v(u["hid"], a); SVk[d] += al_v(u["hid"], d); SGk[a] -= al_g(u["hid"], a); SGk[d] += al_g(u["hid"], d); trades += 1
     for b in allb:
         for u in MEM[b]:
             placed[u["hid"]] = (b, "Retained (stays in its book)" if u["cur"] == b else ("Incoming (from outside the segment's books)" if u["inc"] else "Moved"))
@@ -254,6 +302,9 @@ def run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None):
         placed[u["hid"]] = (b, "Placed to fill the largest gap (no usable geography on the account)"); cls[u["hid"]] = "No usable geography"
     pl = pd.DataFrame([dict(hierarchy_id=k, current_book=meta[k][0], proposed_book=v[0], outcome=v[1], accounts=meta[k][1], hierarchy_bear=meta[k][2], customer=meta[k][4],
                             balance_group=meta[k][3], placement_class=cls.get(k, "")) for k, v in placed.items()])
+    fin_v = {b: 0 for b in books}; fin_g = {b: 0 for b in books}
+    for hid_, (b_, _o) in placed.items():
+        if b_ in fin_v: fin_v[b_] += al_v(hid_, b_); fin_g[b_] += al_g(hid_, b_)
     summ = []
     for b in books:
         s = pl[pl.proposed_book == b]
@@ -268,6 +319,7 @@ def run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None):
         stay_cur = int(((s.current_book == b)).sum()) if len(s) else 0
         nhard = int((s.outcome == "Hard lock (fixed)").sum()); bear_ok = bool(lo <= bear_in <= hi); n_cur = len(cur)
         left = n_cur - stay_cur
+        vgm = (bool(fin_v[b] >= gv * acc_in - 1e-9) if (gv is not None and acc_in) else None); ggm = (bool(fin_g[b] >= gg * acc_in - 1e-9) if (gg is not None and acc_in) else None)
         summ.append(dict(book=b, balance_group=KEY(b), fy27_hierarchies=n_cur, proposed_hierarchies=len(s), proposed_accounts=acc_in, target_accounts=TA,
                          accounts_band_low=alo, accounts_band_high=ahi, accounts_in_band=bool(alo <= acc_in <= ahi),
                          proposed_bear=bear_in, target_bear=TB, bear_band_low=lo, bear_band_high=hi, bear_in_band=bear_ok,
@@ -283,6 +335,11 @@ def run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None):
                          mega_family_book=bool(b in MEGA),
                          mismatch_kept=int(s.placement_class.str.startswith("Mismatch").sum()),
                          other_vertical=int((s.placement_class == "Other vertical, same region").sum()),
-                         neighbor_region=int(s.placement_class.str.startswith("Neighbor").sum())))
-    diag["_trades"] = trades
+                         neighbor_region=int(s.placement_class.str.startswith("Neighbor").sum()),
+                         vertical_aligned_pct=(fin_v[b] / acc_in if (VERT and acc_in) else float("nan")), geo_aligned_pct=(fin_g[b] / acc_in if acc_in else float("nan")),
+                         vertical_goal=(gv if gv is not None else float("nan")), geo_goal=(gg if gg is not None else float("nan")),
+                         vertical_goal_met=vgm, geo_goal_met=ggm,
+                         alignment_flag=("Goal not reachable under cap" if (vgm is False or ggm is False) else ""),
+                         bear_held_by_alignment_goal=bool(b in held and not bear_ok)))
+    diag["_trades"] = trades; diag["_align"] = dict(vert_goal=gv, geo_goal=gg, books_where_goal_blocked_a_trade=len(held))
     return pl, pd.DataFrame(summ), diag, ep

@@ -600,7 +600,9 @@ os.makedirs(OUT, exist_ok=True)
 ENGINE_EXTRA = {}
 if _a.method == "engine":   # Nov 3 fork: engine placement, no Fullcast step. Adds files; nothing above is changed.
     import engine_place
-    _pl, _es, _diag, _ep = engine_place.run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, {**(SEG.get("engine_method") or {}), **(SEG.get("priorities") or {})})
+    _AG = {}
+    for (_u_, _g_), _n_ in m.groupby(["uid", "FY27 Global Geography Segment"]).size().items(): _AG.setdefault(_u_, {})[_g_] = int(_n_)   # per-account geography counts, for the alignment goals
+    _pl, _es, _diag, _ep = engine_place.run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, {**(SEG.get("engine_method") or {}), **(SEG.get("priorities") or {})}, _AG)
     _pl.to_csv(f"{OUT}/engine_placement.csv", index=False); _es.to_csv(f"{OUT}/engine_book_summary.csv", index=False)
     _ap = acc[["Account: ID", "uid", "child/parent", "Book: Name", "bear_acct"]].rename(columns={"Account: ID": "account_id", "uid": "hierarchy_id", "child/parent": "role", "Book: Name": "fy27_book", "bear_acct": "account_bear"})
     _ap = _ap.merge(_pl[["hierarchy_id", "proposed_book", "outcome"]], on="hierarchy_id", how="left"); _ap["proposed_book"] = _ap.proposed_book.fillna(""); _ap["outcome"] = _ap.outcome.fillna("Not in scope: parent outside this segment's books")
