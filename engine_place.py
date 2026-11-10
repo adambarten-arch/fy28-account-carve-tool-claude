@@ -11,7 +11,7 @@ import math, bisect
 import pandas as pd
 
 DEFAULTS = dict(w_bear=3.0, w_fam=1.0, fam_band=0.10, count_band=0.10, lam=0.02, max_iter=3000, swap_sample=40, pair_width=8,
-                cross_region=True, trade_vertical=True, trade_iter=600, adjacency={}, vert_align_goal=None, geo_align_goal=None)
+                cross_region=True, trade_vertical=True, trade_iter=600, adjacency={}, vert_align_goal=None, geo_align_goal=None, pin_repair=False)
 
 
 def _choose(us, k, avg):
@@ -350,7 +350,7 @@ def run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None):
     (only as many swaps as the shortfall needs) and the engine re-runs, up to 3 more passes; the pass with the fewest books below goal is kept."""
     args = (h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep, AGEO)
     res = _run(*args); gv, gg = res[3]["vert_align_goal"], res[3]["geo_align_goal"]
-    if gv is None and gg is None: return res
+    if (gv is None and gg is None) or not res[3].get("pin_repair"): return res   # pin repair is off by default (Nov 10: limited upside, noisy); set pin_repair=true in priorities to try it
     def short(es):
         out = {}
         for r in es[es.proposed_accounts > 0].itertuples():
