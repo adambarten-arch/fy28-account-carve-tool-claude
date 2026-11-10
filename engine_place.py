@@ -23,7 +23,7 @@ def _choose(us, k, avg):
     return [us[int((i + 0.5) * n / k)] for i in range(k)]
 
 
-def run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None):
+def _run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None, pin_need=None):
     ep = {**DEFAULTS, **(ep or {})}
     def _g(x):
         if x in (None, ""): return None
@@ -64,18 +64,18 @@ def run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None):
         return meta[hid][1] if (v and v == _bp(b)[0]) else 0
     def al_g(hid, b): return int(geo_of.get(hid, {}).get(_bp(b)[1], 0))
     fav = {b: 0 for b in books}; fag = {b: 0 for b in books}; held = set()
-    def _pin_pick(b, cand, k, avg):   # with goals on, pin the most aligned mismatched families first (ties keep the BEAR spacing)
-        if gv is None and gg is None: return _choose(cand, k, avg)
-        def frac(u):
-            a_ = max(u["acc"], 1); d_ = ([al_v(u["hid"], b) / a_] if gv is not None else []) + ([al_g(u["hid"], b) / a_] if gg is not None else [])
-            return sum(d_) / len(d_)
-        tiers = {}
-        for u in cand: tiers.setdefault(round(frac(u), 1), []).append(u)
-        out = []
-        for t in sorted(tiers, reverse=True):
-            if k - len(out) <= 0: break
-            out += _choose(tiers[t], min(k - len(out), len(tiers[t])), avg)
-        return out
+    def _pin_pick(b, cand, k, avg):   # BEAR-spaced pick by default; a book that fell short of a goal in the previous pass swaps in more aligned families until its shortfall is covered
+        base = _choose(cand, k, avg); nd = (pin_need or {}).get(b)
+        if not nd or (gv is None and gg is None): return base
+        nv, ng = nd; ids = {id(u) for u in base}; P_ = list(base); Q = [u for u in cand if id(u) not in ids]
+        def a_(u): return (al_v(u["hid"], b) if gv is not None else 0, al_g(u["hid"], b) if gg is not None else 0)
+        def val(u): x = a_(u); return (x[0] if nv > 0 else 0) + (x[1] if ng > 0 else 0)
+        while (nv > 0 or ng > 0) and Q and P_:
+            q = max(Q, key=val); p = min(P_, key=val)
+            if val(q) - val(p) <= 0: break
+            aq, ap = a_(q), a_(p); nv -= (aq[0] - ap[0]); ng -= (aq[1] - ap[1])
+            P_.remove(p); Q.remove(q); P_.append(q)
+        return P_
 
     def _fix(hid, cur, book, outcome, acc, bear, cust):
         placed[hid] = (book, outcome)
@@ -341,5 +341,31 @@ def run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None):
                          vertical_goal_met=vgm, geo_goal_met=ggm,
                          alignment_flag=("Goal not reachable under cap" if (vgm is False or ggm is False) else ""),
                          bear_held_by_alignment_goal=bool(b in held and not bear_ok)))
-    diag["_trades"] = trades; diag["_align"] = dict(vert_goal=gv, geo_goal=gg, books_where_goal_blocked_a_trade=len(held))
+    diag["_trades"] = trades; diag["_align"] = dict(vert_goal=gv, geo_goal=gg, books_where_goal_blocked_a_trade=len(held), pin_swap_books=len(pin_need or {}))
     return pl, pd.DataFrame(summ), diag, ep
+
+
+def run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None):
+    """Pass 1 pins by BEAR spacing (run4 behavior). With alignment goals on, books still below goal get their pins swapped toward more aligned families
+    (only as many swaps as the shortfall needs) and the engine re-runs, up to 3 more passes; the pass with the fewest books below goal is kept."""
+    args = (h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep, AGEO)
+    res = _run(*args); gv, gg = res[3]["vert_align_goal"], res[3]["geo_align_goal"]
+    if gv is None and gg is None: return res
+    def short(es):
+        out = {}
+        for r in es[es.proposed_accounts > 0].itertuples():
+            nv = max(0, math.ceil(gv * r.proposed_accounts - r.vertical_aligned_pct * r.proposed_accounts - 1e-6)) if gv is not None else 0
+            ng = max(0, math.ceil(gg * r.proposed_accounts - r.geo_aligned_pct * r.proposed_accounts - 1e-6)) if gg is not None else 0
+            if nv or ng: out[r.book] = (nv, ng)
+        return out
+    def score(r): return (len(short(r[1])), int((~r[1].bear_in_band & (r[1].proposed_accounts > 0)).sum()))
+    best, cur, need = res, res, {}
+    best[2]["_align"]["pin_passes"] = 1
+    for it in range(3):
+        sh = short(cur[1])
+        if not sh: break
+        for b, (nv, ng) in sh.items(): o = need.get(b, (0, 0)); need[b] = (o[0] + nv, o[1] + ng)
+        nxt = _run(*args, pin_need=dict(need)); nxt[2]["_align"]["pin_passes"] = it + 2
+        if score(nxt) < score(best): best = nxt
+        cur = nxt
+    return best
