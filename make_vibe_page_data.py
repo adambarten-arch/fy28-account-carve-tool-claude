@@ -57,6 +57,7 @@ cols = ["book", "balance_group", "fy27_hierarchies", "proposed_hierarchies", "pr
         "proposed_customer_families", "target_customer_families", "customer_families_vs_target", "customer_families_in_band", "hard_locked",
         "moved_in", "moved_out", "disruption_pct", "within_disruption_cap", "constrained", "mega_family_book", "mismatch_kept", "other_vertical", "neighbor_region",
         "proposed_accounts", "target_accounts", "leftout_hierarchies", "leftout_accounts", "leftout_bear", "leftout_customer_families"]
+cols += [c for c in ("vertical_aligned_fam_pct", "geo_aligned_fam_pct", "geo_vert_aligned_fam_pct") if c in b.columns]   # Nov 12: aggregated-family alignment pair (a family counts when any of its accounts matches; denominator = the book's hierarchies)
 books = [{c: clean(r[c]) for c in cols} for r in b.to_dict("records")]
 # Proposal Review tile (Nov 4): per-book account-level figures for the sheet view (customer accounts and BEAR, FY27 current / disrupted / locked
 # accounts, geo and vertical alignment). Account counts come from engine_account_placement.csv; customer flag from account_makeup.csv;
@@ -96,7 +97,7 @@ for r in b.to_dict("records"):
     if not r["bear_in_band"] and not r["constrained"]: f.append("BEAR out of band")   # Nov 11: a mega-family book is flagged out of band like any other (and keeps its Mega family flag)
     if f: flags.append(dict(book=r["book"], cell=r["balance_group"], bear_vs_target=clean(r["bear_vs_target"]), fam_vs_target=clean(r["customer_families_vs_target"]), disruption_pct=clean(r["disruption_pct"]), flags=f))
 settings = dict(bear_band=P["bear_band"], disruption_cap=P["disruption_cap"], customer_rule=P["customer_rule"], cust_threshold=P["cust_threshold"],
-                w_bear=ep.get("w_bear"), w_fam=ep.get("w_fam"), fam_band=ep.get("fam_band"), cross_region=ep.get("cross_region"), trade_vertical=ep.get("trade_vertical"), adjacency=ep.get("adjacency"))
+                w_bear=ep.get("w_bear"), w_fam=ep.get("w_fam"), fam_band=ep.get("fam_band"), cross_region=ep.get("cross_region"), trade_vertical=ep.get("trade_vertical"), adjacency=ep.get("adjacency"), align_basis=ep.get("align_basis", "accounts"), geo_align_goal_fam=ep.get("geo_align_goal_fam"), vert_align_goal_fam=ep.get("vert_align_goal_fam"), geo_align_goal=ep.get("geo_align_goal"), vert_align_goal=ep.get("vert_align_goal"))
 leftout = [dict(hierarchy_id=r.hierarchy_id, customer=("Customer" if int(r.customer) else "Prospect"), accounts=int(r.accounts), bear=round(float(r.hierarchy_bear), 2), fy27_book=(r.current_book if isinstance(r.current_book, str) else ""),
                  proposed_book=(r.bk if isinstance(r.bk, str) else ""), missing=r.missing,
                  result=("Placed to fill the largest gap" if (str(r.outcome).startswith("Placed") and r.bk != r.current_book) else ("Retained to meet the retained floor" if str(r.outcome).startswith("Retained") else "Stayed in FY27 book")))

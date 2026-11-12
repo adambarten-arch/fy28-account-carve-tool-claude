@@ -31,10 +31,11 @@ P.setdefault("account_tests", True)   # Nov 11: ON by default for every new run:
 P.setdefault("mega_in_targets", True)   # Nov 11 (Adam): a mega family and its book count in the cell targets; --set mega_in_targets=false reproduces the earlier basis
 if "disruption_cap" in P: P["retained_target"] = round(1 - P["disruption_cap"], 10)   # Nov 4: one rule; retention = 1 - disruption cap
 _EP_OVR = {}   # Nov 11: engine settings chosen in the dashboard Intake tab (soft-lock ranking, over-band release, rank seed); recorded in run_meta engine_params
-_EP_KEYS = {"ranking": str, "release_over_band": bool, "rank_seed": int}
+_EP_KEYS = {"ranking": str, "release_over_band": bool, "rank_seed": int, "geo_align_goal": float, "vert_align_goal": float, "fam_band": float, "w_bear": float, "w_fam": float, "cross_region": bool, "trade_vertical": bool, "align_basis": str, "geo_align_goal_fam": float, "vert_align_goal_fam": float}   # Nov 12: every engine setting on the intake can now be passed (a blank/none goal = engine default); plan_to_build.py builds the --set list from the saved plan and checks it
 for kv in _a.set:
     k, v = kv.split("=", 1)
     if k in _EP_KEYS:
+        if k in ("geo_align_goal", "vert_align_goal", "geo_align_goal_fam", "vert_align_goal_fam") and v.strip().lower() in ("", "none", "null"): _EP_OVR[k] = None; continue
         _EP_OVR[k] = (v.lower() in ("1", "true", "yes", "on")) if _EP_KEYS[k] is bool else _EP_KEYS[k](v); continue
     if k not in P: raise SystemExit(f"unknown parameter {k}; known: {sorted(P)}")
     P[k] = type(P[k])(v) if not isinstance(P[k], bool) else v.lower() in ("1", "true", "yes")

@@ -8,3 +8,13 @@ Re-fetch inputs from the "FY28 Fullcast_ Custom Field Prep" Google Sheet.
 
 Main entry points: build_carve.py (engine; --method fullcast|engine), make_page_data.py, set_stage.py, check_book_index.py,
 make_mm_us_settings.py. Settings per segment: segments/*.json. golden/ holds frozen replay checks.
+
+
+## Ranking Matrix test: standing steps (Nov 12, Adam)
+When the saved plan for an iteration has the Ranking Matrix test on: (1) build the 10 combinations (ranking_matrix_test.py; builds can run 3 to 4 at a time, same results), (2) score them, (3) merge the segment's rows into test_runs/ranking_matrix_rows.json (replacing that segment's old rows) and publish it to the dashboard dataset `ranking_matrix`, without waiting for a request in chat. No winner is flagged; a recommendation only when Adam asks.
+
+## Intake settings check (standing steps, Nov 12, Adam)
+Every iteration: (1) Claude copies the saved plan to plan_form.json and runs `plan_to_build.py pre` (stops on an unknown plan field, a wrong hard-lock column, or a Book Index that fails check_book_index.py); (2) the build uses the `set_args` it prints; (3) `plan_to_build.py post <run_folder> <pre.json>` compares every saved setting with run_meta.json and writes settings_check.json; a MISMATCH blocks publishing until Adam accepts it; (4) `plan_to_build.py rows` adds the saved-vs-used rows to the dashboard Inputs tab (dataset run_inputs). The Ranking Matrix test takes `--plan plan_form.json` (same translator) and `--jobs 4`.
+
+## Alignment basis (Nov 12)
+Two ways to count geo and vertical alignment, both reported on every engine run (engine_book_summary.csv): **Total accounts** (`geo_aligned_pct`, `vertical_aligned_pct`: share of the book's accounts that match) and **Aggregated family** (`geo_aligned_fam_pct`, `vertical_aligned_fam_pct`, `geo_vert_aligned_fam_pct`: share of the book's families whose ULTIMATE PARENT matches the book's vertical and region; each family counts once, whatever its account count; denominator is the book's hierarchies. Nov 12: changed from the proposal sheet's any-account-matches rule). The intake field "Alignment basis" (plan field `align_basis`: accounts | families, default accounts) sets which pair the goal-met flags and the Proposal Review flags/summary use; the Proposal Review tile can also switch it on the page. The chosen basis also drives trade gating in the engine (families on the aggregated-family basis, accounts otherwise); the other pair is recorded but ignored, and the intake greys out its fields. The Ranking Matrix reports both pairs.

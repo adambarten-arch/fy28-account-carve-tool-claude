@@ -12,7 +12,7 @@ import pandas as pd
 
 DEFAULTS = dict(w_bear=3.0, w_fam=1.0, fam_band=0.10, count_band=0.10, lam=0.02, max_iter=3000, swap_sample=40, pair_width=8,
                 cross_region=True, trade_vertical=True, trade_iter=600, adjacency={}, vert_align_goal=None, geo_align_goal=None, pin_repair=False,
-                ranking="smallest_over_band", release_over_band=False, rank_seed=7)   # Nov 11: soft-lock ranking and over-band release settings. Vibe default = smallest_over_band (best score in the SEL US matrix, Nov 11); ranking="stratified" reproduces the earlier behaviour exactly
+                ranking="smallest_over_band", release_over_band=False, rank_seed=7, align_basis="accounts", vert_align_goal_fam=None, geo_align_goal_fam=None)   # Nov 11: soft-lock ranking and over-band release settings. Vibe default = smallest_over_band (best score in the SEL US matrix, Nov 11); ranking="stratified" reproduces the earlier behaviour exactly
 
 
 def _choose(us, k, avg):
@@ -51,6 +51,11 @@ def _run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None, pin_need
     ep["geo_align_assumed"] = False
     if gg is None and ep.get("adjacency"): gg = 0.75; ep["geo_align_assumed"] = True   # Nov 11: blank geo goal = assume 75% (per segment) so geo alignment is checked first and contiguous regions open only at goal
     ep["vert_align_goal"], ep["geo_align_goal"] = gv, gg
+    ep["vert_align_goal_fam"] = _g(ep.get("vert_align_goal_fam")) if VERT else None; ep["geo_align_goal_fam"] = _g(ep.get("geo_align_goal_fam"))
+    if ep["geo_align_goal_fam"] is None and ep.get("adjacency"): ep["geo_align_goal_fam"] = 0.75   # Nov 12: same rule as the total-accounts geography goal: blank = 75% assumed   # Nov 12: goals on the aggregated-family basis (separate fields on the intake; blank = off); used only for the goal-met check when the basis is families
+    ep["align_basis"] = "families" if str(ep.get("align_basis", "accounts")).lower().startswith("fam") else "accounts"
+    FAM = ep["align_basis"] == "families"
+    if FAM: gv, gg = ep["vert_align_goal_fam"], ep["geo_align_goal_fam"]   # Nov 12: the chosen basis drives everything: on the aggregated-family basis the family goals gate trades and decide the goal check; the total-accounts goals are recorded but not used   # Nov 12: which pair the goal-met check and headline use: "accounts" = total accounts, "families" = aggregated family (a family counts when any of its accounts matches; denominator = the book's hierarchies). Trade gating stays on account counts.
     wb, wf = float(ep["w_bear"]), float(ep["w_fam"])
     def _f(b, f, T, F):
         return wb * ((b / T - 1.0) ** 2 if T > 0 else 0.0) + wf * ((f / F - 1.0) ** 2 if F > 0 else 0.0)
@@ -65,7 +70,7 @@ def _run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None, pin_need
     orig_n = h.groupby("book").size().to_dict()
     cap = float(P.get("disruption_cap", 1 - P.get("retained_target", 0.5)))
     req = {b: math.ceil((1 - cap) * orig_n.get(b, 0) - 1e-9) for b in books}   # floor on families that stay = (1 - disruption cap) x current families
-    load_b = {b: 0.0 for b in books}; load_a = {b: 0 for b in books}; load_f = {b: 0 for b in books}; fixed_cnt = {b: 0 for b in books}
+    load_b = {b: 0.0 for b in books}; load_a = {b: 0 for b in books}; load_n = {b: 0 for b in books}; LD = load_n if FAM else load_a; load_f = {b: 0 for b in books}; fixed_cnt = {b: 0 for b in books}
     placed = {}; meta = {}; cls = {}; units = []; floaters = []
 
     # ---- alignment helpers (account-count basis): a hierarchy's accounts are vertically aligned with a book when its vertical equals the book's;
@@ -80,10 +85,17 @@ def _run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None, pin_need
     def _bp(b):
         if b not in _pc: _pc[b] = parts(KEY(b))
         return _pc[b]
-    def al_v(hid, b):
+    def _av(hid, b):   # accounts of the family in the book's vertical (raw account count; used for reporting)
         v = vert_of.get(hid, "")
         return meta[hid][1] if (v and v == _bp(b)[0]) else 0
-    def al_g(hid, b): return int(geo_of.get(hid, {}).get(_bp(b)[1], 0))
+    def _ag(hid, b): return int(geo_of.get(hid, {}).get(_bp(b)[1], 0))
+    pgeo_of = dict(zip(h.hierarchy_id, h.acct_geo))   # Nov 12: aggregated-family geo = the ultimate parent's own geography (like vertical)
+    if inc is not None and len(inc):
+        for _uid, _s in inc.groupby("Account: Ult Parent ID"): pgeo_of.setdefault(_uid, _s.region.value_counts().index[0])
+    def _agf(hid, b): return 1 if pgeo_of.get(hid, "") == _bp(b)[1] else 0   # family counts once when its ultimate parent sits in the book's region
+    def al_v(hid, b): r = _av(hid, b); return (1 if r > 0 else 0) if FAM else r   # basis-aware: a family counts once on the aggregated-family basis
+    def al_g(hid, b): return _agf(hid, b) if FAM else _ag(hid, b)
+    UW = (lambda u: 1) if FAM else (lambda u: u["acc"])   # weight of a unit in the goal denominator
     fav = {b: 0 for b in books}; fag = {b: 0 for b in books}; held = set()
     def _pin_pick(b, cand, k, avg):   # BEAR-spaced pick by default; a book that fell short of a goal in the previous pass swaps in more aligned families until its shortfall is covered
         base = _rank(cand, k, avg, RK, *RK_ST.get(b, (False, False)), RNG); nd = (pin_need or {}).get(b)
@@ -100,8 +112,8 @@ def _run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None, pin_need
 
     def _fix(hid, cur, book, outcome, acc, bear, cust):
         placed[hid] = (book, outcome)
-        for d in (load_b, load_a, load_f, fixed_cnt): d.setdefault(book, 0)
-        load_b[book] += bear; load_a[book] += acc; load_f[book] += cust
+        for d in (load_b, load_a, load_n, load_f, fixed_cnt): d.setdefault(book, 0)
+        load_b[book] += bear; load_a[book] += acc; load_n[book] += 1; load_f[book] += cust
         if book == cur: fixed_cnt[book] += 1
         fav[book] = fav.get(book, 0) + al_v(hid, book); fag[book] = fag.get(book, 0) + al_g(hid, book)
 
@@ -164,7 +176,7 @@ def _run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None, pin_need
     floaters = [f for f in floaters if f["hid"] not in _pin]
     units = [u for u in units if u["hid"] not in _pin]
 
-    MEGA = set(); SVk = {}; SGk = {}; MEM = {}; SB = {}; SF = {}; SA = {}; RET = {}; TBk = {}; TFk = {}; LO = {}; HI = {}; LF = {}; HF = {}
+    MEGA = set(); SVk = {}; SGk = {}; MEM = {}; SB = {}; SF = {}; SA = {}; SN = {}; DEN = SN if FAM else SA; RET = {}; TBk = {}; TFk = {}; LO = {}; HI = {}; LF = {}; HF = {}
     def okret(b, newret): return newret >= req[b] or newret >= RET[b]
     diag = {}
     for G, bl in gbooks.items():
@@ -256,11 +268,11 @@ def _run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None, pin_need
                 ret[d] -= (v["cur"] == d); ret[a] += (v["cur"] == a)
         diag[G] = dict(books=n, target_bear=TB, target_accounts=TA, target_customer_families=TF, iterations=it, movable=len(mv))
         for b in bl:
-            MEM[b] = mem[b]; SB[b] = sb[b]; SF[b] = sf[b]; SA[b] = sa[b]; RET[b] = ret[b]
+            MEM[b] = mem[b]; SB[b] = sb[b]; SF[b] = sf[b]; SA[b] = sa[b]; SN[b] = load_n[b] + len(mem[b]); RET[b] = ret[b]
             SVk[b] = fav.get(b, 0) + sum(al_v(u["hid"], b) for u in mem[b]); SGk[b] = fag.get(b, 0) + sum(al_g(u["hid"], b) for u in mem[b])
             TBk[b] = TB; TFk[b] = TF; LO[b] = lo_b; HI[b] = hi_b; LF[b] = lo_f; HF[b] = hi_f
         for b in mega_here:   # held aside: not a trade partner, kept out of the balance
-            MEM[b] = []; SB[b] = load_b[b]; SF[b] = load_f[b]; SA[b] = load_a[b]; RET[b] = fixed_cnt[b]; SVk[b] = fav.get(b, 0); SGk[b] = fag.get(b, 0)
+            MEM[b] = []; SB[b] = load_b[b]; SF[b] = load_f[b]; SA[b] = load_a[b]; SN[b] = load_n[b]; RET[b] = fixed_cnt[b]; SVk[b] = fav.get(b, 0); SGk[b] = fag.get(b, 0)
             TBk[b] = TB; TFk[b] = TF; LO[b] = lo_b; HI[b] = hi_b; LF[b] = lo_f; HF[b] = hi_f
 
     # ---- Phase B: trades across cells, only for books still outside the BEAR band, lowest-priority attribute first ----
@@ -283,7 +295,7 @@ def _run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None, pin_need
     def gate(u, a, d, kl):   # a vertical / neighbor trade needs both books at or above the goal of the dimension it changes, after the move
         if (gv is None and gg is None) or kl == "home": return True
         dims = {"vertical": "v", "neighbor": "g", "neighbor+vertical": "vg"}[kl]; h_ = u["hid"]
-        return (_meets(SVk[a] - al_v(h_, a), SGk[a] - al_g(h_, a), SA[a] - u["acc"], dims) and _meets(SVk[d] + al_v(h_, d), SGk[d] + al_g(h_, d), SA[d] + u["acc"], dims))
+        return (_meets(SVk[a] - al_v(h_, a), SGk[a] - al_g(h_, a), DEN[a] - UW(u), dims) and _meets(SVk[d] + al_v(h_, d), SGk[d] + al_g(h_, d), DEN[d] + UW(u), dims))
     trades = 0
     for allowed in stages:
         for _ in range(ep["trade_iter"]):
@@ -319,14 +331,14 @@ def _run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None, pin_need
                 for a in sorted((x for x in allb if parts(KEY(x))[1] in ok_regs and x != d), key=lambda x: -(SB[x] / TBk[x]) if TBk[x] else 0)[:25]: consider(a, d)
             if best[1] is None: break
             u, a, d = best[1]
-            MEM[a].remove(u); MEM[d].append(u); SB[a] -= u["bear"]; SB[d] += u["bear"]; SF[a] -= u["cust"]; SF[d] += u["cust"]; SA[a] -= u["acc"]; SA[d] += u["acc"]
+            MEM[a].remove(u); MEM[d].append(u); SB[a] -= u["bear"]; SB[d] += u["bear"]; SF[a] -= u["cust"]; SF[d] += u["cust"]; SA[a] -= u["acc"]; SA[d] += u["acc"]; SN[a] -= 1; SN[d] += 1
             RET[a] -= (u["cur"] == a); RET[d] += (u["cur"] == d); SVk[a] -= al_v(u["hid"], a); SVk[d] += al_v(u["hid"], d); SGk[a] -= al_g(u["hid"], a); SGk[d] += al_g(u["hid"], d); trades += 1
     for b in allb:
         for u in MEM[b]:
             placed[u["hid"]] = (b, "Retained (stays in its book)" if u["cur"] == b else ("Incoming (from outside the segment's books)" if u["inc"] else "Moved"))
             k = klass(u, b)
             cls[u["hid"]] = {"home": "Home cell", "vertical": "Other vertical, same region", "neighbor": "Neighbor region, same vertical", "neighbor+vertical": "Neighbor region, other vertical", None: "Mismatch kept (retained floor)"}[k]
-            load_b[b], load_a[b], load_f[b] = SB[b], SA[b], SF[b]
+            load_b[b], load_a[b], load_f[b] = SB[b], SA[b], SF[b]; load_n[b] = SN[b]
     gal = {b: SGk.get(b, 0) for b in books}   # running geo-aligned account count per book
     for u in sorted(floaters, key=lambda x: (-x["bear"], -x["cust"])):   # no usable geography or cell: to the book furthest below target
         def gap(b):
@@ -337,19 +349,22 @@ def _run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None, pin_need
             _r = {u["geo"]} | adj.get(u["geo"], set()); _all = [x for x in ok_ if parts(KEY(x))[1] in _r]
             if _all:
                 _own = [x for x in _all if parts(KEY(x))[1] == u["geo"]]
-                _bel = [x for x in _own if gg is not None and gal[x] < gg * load_a[x] - 1e-9]   # own-region books still below the geo alignment goal come first
+                _bel = [x for x in _own if gg is not None and gal[x] < gg * LD[x] - 1e-9]   # own-region books still below the geo alignment goal come first
                 if _bel: ok_ = _bel
                 else:   # own-region books are at goal: contiguous books are open, provided they stay at or above the goal after receiving the family
-                    _adj = [x for x in _all if x not in _own and (gg is None or gal[x] >= gg * (load_a[x] + u["acc"]) - 1e-9)]
+                    _adj = [x for x in _all if x not in _own and (gg is None or gal[x] >= gg * (LD[x] + UW(u)) - 1e-9)]
                     ok_ = _own + _adj if (_own + _adj) else _all
         b = max(ok_, key=gap)
-        load_b[b] += u["bear"]; load_a[b] += u["acc"]; load_f[b] += u["cust"]; gal[b] += al_g(u["hid"], b)
+        load_b[b] += u["bear"]; load_a[b] += u["acc"]; load_n[b] += 1; load_f[b] += u["cust"]; gal[b] += al_g(u["hid"], b)
         placed[u["hid"]] = (b, "Placed to fill the largest gap (no usable vertical on the family)" if u.get("nv") else "Placed to fill the largest gap (no usable geography on the account)"); cls[u["hid"]] = ("No usable vertical" if u.get("nv") else "No usable geography")
     pl = pd.DataFrame([dict(hierarchy_id=k, current_book=meta[k][0], proposed_book=v[0], outcome=v[1], accounts=meta[k][1], hierarchy_bear=meta[k][2], customer=meta[k][4],
                             balance_group=meta[k][3], placement_class=cls.get(k, "")) for k, v in placed.items()])
-    fin_v = {b: 0 for b in books}; fin_g = {b: 0 for b in books}
+    fin_v = {b: 0 for b in books}; fin_g = {b: 0 for b in books}; fin_vf = {b: 0 for b in books}; fin_gf = {b: 0 for b in books}; fin_bf = {b: 0 for b in books}
     for hid_, (b_, _o) in placed.items():
-        if b_ in fin_v: fin_v[b_] += al_v(hid_, b_); fin_g[b_] += al_g(hid_, b_)
+        if b_ in fin_v:
+            fin_v[b_] += _av(hid_, b_); fin_g[b_] += _ag(hid_, b_)
+            _vf, _gf = (1 if _av(hid_, b_) > 0 else 0), _agf(hid_, b_)   # aggregated family: the family counts once, on its ultimate parent's vertical and geography
+            fin_vf[b_] += _vf; fin_gf[b_] += _gf; fin_bf[b_] += (_vf and _gf)
     summ = []
     for b in books:
         s = pl[pl.proposed_book == b]
@@ -364,7 +379,9 @@ def _run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None, pin_need
         stay_cur = int(((s.current_book == b)).sum()) if len(s) else 0
         nhard = int((s.outcome == "Hard lock (fixed)").sum()); bear_ok = bool(lo <= bear_in <= hi); n_cur = len(cur)
         left = n_cur - stay_cur
-        vgm = (bool(fin_v[b] >= gv * acc_in - 1e-9) if (gv is not None and acc_in) else None); ggm = (bool(fin_g[b] >= gg * acc_in - 1e-9) if (gg is not None and acc_in) else None)
+        _fm = ep["align_basis"] == "families"; _den = (len(s) if _fm else acc_in); _fv, _fg = ((fin_vf[b], fin_gf[b]) if _fm else (fin_v[b], fin_g[b]))
+        _gv, _gg = gv, gg   # effective goals of the chosen basis
+        vgm = (bool(_fv >= _gv * _den - 1e-9) if (_gv is not None and _den) else None); ggm = (bool(_fg >= _gg * _den - 1e-9) if (_gg is not None and _den) else None)
         summ.append(dict(book=b, balance_group=KEY(b), fy27_hierarchies=n_cur, proposed_hierarchies=len(s), proposed_accounts=acc_in, target_accounts=TA,
                          accounts_band_low=alo, accounts_band_high=ahi, accounts_in_band=bool(alo <= acc_in <= ahi),
                          proposed_bear=bear_in, target_bear=TB, bear_band_low=lo, bear_band_high=hi, bear_in_band=bear_ok,
@@ -384,7 +401,8 @@ def _run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None, pin_need
                          other_vertical=int((s.placement_class == "Other vertical, same region").sum()),
                          neighbor_region=int(s.placement_class.str.startswith("Neighbor").sum()),
                          vertical_aligned_pct=(fin_v[b] / acc_in if (VERT and acc_in) else float("nan")), geo_aligned_pct=(fin_g[b] / acc_in if acc_in else float("nan")),
-                         vertical_goal=(gv if gv is not None else float("nan")), geo_goal=(gg if gg is not None else float("nan")),
+                         vertical_aligned_fam_pct=(fin_vf[b] / len(s) if (VERT and len(s)) else float("nan")), geo_aligned_fam_pct=(fin_gf[b] / len(s) if len(s) else float("nan")), geo_vert_aligned_fam_pct=(fin_bf[b] / len(s) if (VERT and len(s)) else float("nan")), align_basis=ep["align_basis"],
+                         vertical_goal=(_gv if _gv is not None else float("nan")), geo_goal=(_gg if _gg is not None else float("nan")),
                          vertical_goal_met=vgm, geo_goal_met=ggm,
                          alignment_flag=("Goal not reachable under cap" if (vgm is False or ggm is False) else ""),
                          bear_held_by_alignment_goal=bool(b in held and not bear_ok)))
@@ -396,13 +414,13 @@ def run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None):
     """Pass 1 pins by BEAR spacing (run4 behavior). With alignment goals on, books still below goal get their pins swapped toward more aligned families
     (only as many swaps as the shortfall needs) and the engine re-runs, up to 3 more passes; the pass with the fewest books below goal is kept."""
     args = (h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep, AGEO)
-    res = _run(*args); gv, gg = res[3]["vert_align_goal"], res[3]["geo_align_goal"]
+    res = _run(*args); _fm0 = res[3]["align_basis"] == "families"; gv, gg = ((res[3]["vert_align_goal_fam"], res[3]["geo_align_goal_fam"]) if _fm0 else (res[3]["vert_align_goal"], res[3]["geo_align_goal"]))
     if (gv is None and gg is None) or not res[3].get("pin_repair"): return res   # pin repair is off by default (Nov 10: limited upside, noisy); set pin_repair=true in priorities to try it
     def short(es):
         out = {}
         for r in es[es.proposed_accounts > 0].itertuples():
-            nv = max(0, math.ceil(gv * r.proposed_accounts - r.vertical_aligned_pct * r.proposed_accounts - 1e-6)) if gv is not None else 0
-            ng = max(0, math.ceil(gg * r.proposed_accounts - r.geo_aligned_pct * r.proposed_accounts - 1e-6)) if gg is not None else 0
+            nv = (max(0, math.ceil(gv * r.proposed_hierarchies - r.vertical_aligned_fam_pct * r.proposed_hierarchies - 1e-6)) if _fm0 else max(0, math.ceil(gv * r.proposed_accounts - r.vertical_aligned_pct * r.proposed_accounts - 1e-6))) if gv is not None else 0
+            ng = (max(0, math.ceil(gg * r.proposed_hierarchies - r.geo_aligned_fam_pct * r.proposed_hierarchies - 1e-6)) if _fm0 else max(0, math.ceil(gg * r.proposed_accounts - r.geo_aligned_pct * r.proposed_accounts - 1e-6))) if gg is not None else 0
             if nv or ng: out[r.book] = (nv, ng)
         return out
     def score(r): return (len(short(r[1])), int((~r[1].bear_in_band & (r[1].proposed_accounts > 0)).sum()))
