@@ -19,7 +19,9 @@ def _n(s): return re.sub(r"\s+", " ", (s or "").replace("\n", " ")).strip()
 REQUIRED_V2 = {"region": "FY28 Assigned Region", "segment": "Book Segment", "country": "Book Country", "book": "Account Book Name", "type": "FY28 Type",
                "vertical": "FY28 Account Book Industry Archetype", "post": "FY28 Vert&Geo"}
 OPTIONAL_V2 = ("FY28 AE: Full Name", "Notes")
-SEGMENT_ALIAS = {"MM": "Mid-Market"}
+SEGMENT_ALIAS = {"MM": "Mid-Market", "COR": "Core"}   # Nov 12: the Book Index writes Core as COR
+# Nov 12: the 12Nov Book Index added four AE-user columns. They are named here and ignored (not used by the carve). Any other unlisted column still stops the check.
+IGNORED_COLUMNS = ("User Is Active", "User SF ID", "User Employee ID", "User Role (Current)")
 
 def parse(csv_path, book_token, expect_segment=None, expect_country=None):
     """returns (books, problems). books = {book: dict(current_vertical, current_region, vertical, region, changed, type)} for books containing book_token."""
@@ -37,7 +39,7 @@ def parse(csv_path, book_token, expect_segment=None, expect_country=None):
         if not idx: prob.append(f"expected column '{want}' is missing or renamed")
         elif len(idx) > 1: prob.append(f"expected column '{want}' appears {len(idx)} times")
         else: col[k] = idx[0]
-    extra = [c for c in hdr if c and low(c) not in {low(v) for v in req.values()} and c not in ("Date", "AE: Full Name", "Notes") and not (v2 and c in OPTIONAL_V2)]
+    extra = [c for c in hdr if c and low(c) not in {low(v) for v in req.values()} and c not in ("Date", "AE: Full Name", "Notes") and c not in IGNORED_COLUMNS and not (v2 and c in OPTIONAL_V2)]
     if extra: prob.append(f"column(s) not in the expected structure: {extra}")
     if prob: return {}, prob
     books = {}
@@ -48,7 +50,7 @@ def parse(csv_path, book_token, expect_segment=None, expect_country=None):
         if book_token not in b: continue
         if b in books: prob.append(f"{b}: book appears more than once"); continue
         cv, cr, chv, chr_, post, typ = g(r, "vertical"), g(r, "region"), g(r, "chg_vert"), g(r, "chg_region"), g(r, "post"), _n(g(r, "type"))
-        if expect_segment and SEGMENT_ALIAS.get(g(r, "segment"), g(r, "segment")) != expect_segment: prob.append(f"{b}: Book Segment is '{g(r, 'segment')}', expected '{expect_segment}'")
+        if expect_segment and SEGMENT_ALIAS.get(g(r, "segment"), g(r, "segment")) != SEGMENT_ALIAS.get(expect_segment, expect_segment): prob.append(f"{b}: Book Segment is '{g(r, 'segment')}', expected '{expect_segment}'")
         if expect_country and g(r, "country") not in (expect_country, expect_country + " PVT"): prob.append(f"{b}: Book Country is '{g(r, 'country')}', expected '{expect_country}'")
         if cv not in VERTICALS: prob.append(f"{b}: Account Book Industry Archetype '{cv}' is not one of {VERTICALS}")
         if cr not in REGIONS: prob.append(f"{b}: FY28 Assigned Region '{cr}' is not one of {REGIONS}")
