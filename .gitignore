@@ -9,3 +9,11 @@ run[0-9]*/
 __pycache__/
 .DS_Store
 *.bak
+
+# dated backups and scratch (kept on disk, not tracked)
+*_backup.*
+*_backup_*.*
+*.bak
+plan_form.json
+segments/*_scratch.json
+_to_delete/
