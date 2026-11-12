@@ -23,3 +23,9 @@ Two ways to count geo and vertical alignment, both reported on every engine run 
 Copy the dashboard's saved plan to `plan_form.json`, then run ONE command (it builds, checks the saved plan against what the run used, and writes the check rows):
 `python3 plan_to_build.py run plan_form.json "<DBX csv path>" --defaults-from-meta runs/<seg>/<previous run>/run_meta.json`
 It stops with MISMATCH if the run did not use the saved plan; never register or publish a run that fails that check. Do not assemble `build_carve.py` commands by hand. If you must, put every setting after ONE `--set` (repeated `--set` flags now accumulate, but older copies of the engine kept only the last).
+
+## Ranking Matrix test: keeping the dashboard tab current (Nov 12)
+- Each matrix build now carries `matrix_inputs.json` (DBX, engine, segment file and settings fingerprints). A finished build is reused only if the fingerprint matches today's plan; otherwise it is moved aside as `*_stale_<time>` and rebuilt.
+- When all 10 builds are scored, the script merges them into `test_runs/ranking_matrix_rows.json` itself (replacing that segment's rows).
+- `plan_to_build.py run` starts the matrix on the same saved plan when the plan has the test on.
+- The last step is the dashboard: publish `test_runs/ranking_matrix_rows.json` to the dataset `ranking_matrix` (Claude does this; it cannot run from the Mac). Check: the segment's rows in the dataset show the plan's settings string (basis, goals) and a built_at after the run.

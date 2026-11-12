@@ -21,9 +21,17 @@ a.set = list(a.set) + PLAN_SETS
 OUT = os.path.join(HERE, "test_runs", f"ranking_matrix_{a.segment}"); os.makedirs(OUT, exist_ok=True)
 built = 0
 todo = []
+import hashlib, time
+def _sha(path): return hashlib.sha256(open(path, "rb").read()).hexdigest()
+def _stamp(rk, rel): return dict(dbx_sha256=_sha(a.dbx), engine_sha256=_sha(os.path.join(HERE, "build_carve.py")), segment_sha256=_sha(os.path.join(HERE, "segments", a.segment + ".json")), set_args=sorted(a.set), ranking=rk, release=rel)
 for rk, rel in itertools.product(RANKINGS, (False, True)):
     d = os.path.join(OUT, f"{rk}_{'rel' if rel else 'norel'}")
-    if os.path.exists(os.path.join(d, "engine_book_summary.csv")): continue
+    if os.path.exists(os.path.join(d, "engine_book_summary.csv")):
+        # Nov 12: a finished build is reused only if it was built with the same DBX, engine, segment file and settings; otherwise it is moved aside and rebuilt (the Nov 12 COR US matrix reused run2-era builds)
+        try: same = json.load(open(os.path.join(d, "matrix_inputs.json"))) == _stamp(rk, rel)
+        except Exception: same = False
+        if same: continue
+        os.rename(d, d + "_stale_" + time.strftime("%Y%m%d_%H%M%S")); print("stale build moved aside, rebuilding:", rk, rel, flush=True)
     if a.only and len(todo) >= a.only: continue
     os.makedirs(d, exist_ok=True); todo.append((rk, rel, d))
 def _build(t):
@@ -36,7 +44,7 @@ from concurrent.futures import ThreadPoolExecutor
 with ThreadPoolExecutor(max_workers=max(1, a.jobs)) as ex:
     for (rk, rel, d), r in ex.map(_build, todo):
         if r.returncode: print("FAILED", rk, rel, r.stderr[-300:]); continue
-        built += 1; print("built", rk, rel, flush=True)
+        json.dump(_stamp(rk, rel), open(os.path.join(d, "matrix_inputs.json"), "w"), indent=1); built += 1; print("built", rk, rel, flush=True)
 rows = []
 for rk, rel in itertools.product(RANKINGS, (False, True)):
     d = os.path.join(OUT, f"{rk}_{'rel' if rel else 'norel'}")
@@ -54,4 +62,9 @@ if rows:
     json.dump(dict(segment=a.segment, dbx=os.path.basename(a.dbx), settings_used=(PLAN_USED if a.plan else "segment file defaults (plan not given)"), plan_file=(os.path.basename(a.plan) if a.plan else None), built_at=pd.Timestamp.utcnow().isoformat(), complete=len(rows) == 10, priority="disruption (books within cap, then lowest average disruption), then books with BEAR in band, then geo alignment, then vertical alignment", rows=rows), open(os.path.join(OUT, "results.json"), "w"), indent=1)
     pd.DataFrame(rows).to_csv(os.path.join(OUT, "results.csv"), index=False)
     print(pd.DataFrame(rows).round(1).to_string())
+if rows and len(rows) == 10:   # Nov 12: merge into the dashboard file automatically (replaces this segment's rows); publishing the file to the dashboard dataset 'ranking_matrix' is the next step (Claude)
+    _res = json.load(open(os.path.join(OUT, "results.json"))); _f = os.path.join(HERE, "test_runs", "ranking_matrix_rows.json")
+    _all = json.load(open(_f)) if os.path.exists(_f) else []
+    _all = [x for x in _all if x.get("segment") != a.segment] + [dict(segment=a.segment, dbx=_res["dbx"], built_at=_res["built_at"], settings=(" ".join(_res["settings_used"]) if isinstance(_res["settings_used"], list) else _res["settings_used"]), **r) for r in _res["rows"]]
+    json.dump(_all, open(_f, "w"), indent=1); print("merged into test_runs/ranking_matrix_rows.json: PUBLISH THIS FILE to the dashboard dataset 'ranking_matrix' (settings: %s)" % (" ".join(_res["settings_used"]) if isinstance(_res["settings_used"], list) else _res["settings_used"]))
 print("runs scored:", len(rows), "of 10")

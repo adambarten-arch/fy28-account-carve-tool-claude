@@ -105,6 +105,11 @@ if __name__ == "__main__":
         if rc: print("build failed (rc %d); see runs/%s/%s.log" % (rc, seg, it)); sys.exit(rc)
         rc = post(run_dir, exp_path)
         if rc: print("STOP: the run did not use the saved plan. Do not register or publish it."); sys.exit(rc)
-        json.dump(rows(run_dir, seg + "/" + it), open(os.path.join(HERE, "runs", seg, it + "_rows.json"), "w"), indent=1); print("OK: run built, all saved settings used; check rows written to runs/%s/%s_rows.json" % (seg, it)); sys.exit(0)
+        json.dump(rows(run_dir, seg + "/" + it), open(os.path.join(HERE, "runs", seg, it + "_rows.json"), "w"), indent=1); print("OK: run built, all saved settings used; check rows written to runs/%s/%s_rows.json" % (seg, it))
+        if str((json.load(open(pf)).get("vibe_settings") or {}).get("ranking_matrix_test", "")).lower() == "on":   # Nov 12: the plan has the Ranking Matrix test on -> start it now (detached; ~3 min) on the SAME saved plan; it merges into test_runs/ranking_matrix_rows.json when done
+            mlog = os.path.join(HERE, "runs", seg, it + "_matrix.log")
+            subprocess.Popen([sys.executable, os.path.join(HERE, "ranking_matrix_test.py"), seg, dbx_path, "--plan", os.path.abspath(pf), "--jobs", "4"], stdout=open(mlog, "w"), stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+            print("MATRIX STARTED (plan has the Ranking Matrix test on): log %s. When it prints 'merged into test_runs/ranking_matrix_rows.json', publish that file to the dashboard dataset ranking_matrix." % mlog)
+        sys.exit(0)
     if sys.argv[1] == "rows": print(json.dumps(rows(sys.argv[2], sys.argv[3]), indent=1)); sys.exit(0)
     sys.exit(post(sys.argv[2], sys.argv[3]))
