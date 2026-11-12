@@ -1,0 +1,231 @@
+{
+ "segment_label": "Mid-Market Mexico",
+ "_notes": "SEGMENT SPECIFIC: MM MX. Created Nov 3 from Book Index_3Nov and DBX_2Nov_3Nov. Geography only (West, Southeast, Northeast, Mexico City; Book Index 'Metro' = Mexico City), no verticals. Segment test Mid-Market, country Mexico. Hard lock = non-blank values of 'Hard Lock: MM_MX_PVT' (see hard_lock_rules). Retained target 60%, disruption cap 40%, BEAR band 5%. new_books = Book Index books with no accounts in the DBX file. Nov 3 refresh: Book Index_3Nov mm mx (59 books; 2024, 2037, 2045, 2056 added, 2066-2070 removed) and DBX_2Nov mm mx.",
+ "params": {
+  "segment_name": "Mid-Market Mexico",
+  "book_filter": "MM_PVT_NA_MX",
+  "quebec_book_token": "_QC_",
+  "fy28_segment": "Mid-Market",
+  "country": "Mexico",
+  "retained_target": 0.6,
+  "disruption_cap": 0.4,
+  "bear_band": 0.05,
+  "edge_pct": 0.01,
+  "free_room_flag": 0.15,
+  "pool_ratio_flag": 1.25,
+  "disruption_warn": 0.35,
+  "forced_pct_flag": 0.3,
+  "big_hier_pct": 0.25,
+  "cust_dev_flag": 0.15,
+  "cust_threshold": 100,
+  "fp_cutoff": "05/01/2026",
+  "ranking": "stratified",
+  "include_new_books_in_target": true,
+  "balance_excludes_quebec_parent": false,
+  "quebec_soft_lock_in_qc_books": false,
+  "include_incoming_in_target": true,
+  "quebec_exception": false,
+  "customer_rule": "any_account"
+ },
+ "book_index": {
+  "MM_PVT_NA_MX_2000": "West",
+  "MM_PVT_NA_MX_2001": "Southeast",
+  "MM_PVT_NA_MX_2002": "Southeast",
+  "MM_PVT_NA_MX_2003": "Northeast",
+  "MM_PVT_NA_MX_2004": "Mexico City",
+  "MM_PVT_NA_MX_2005": "Northeast",
+  "MM_PVT_NA_MX_2006": "Southeast",
+  "MM_PVT_NA_MX_2007": "Southeast",
+  "MM_PVT_NA_MX_2008": "Southeast",
+  "MM_PVT_NA_MX_2009": "Southeast",
+  "MM_PVT_NA_MX_2010": "Southeast",
+  "MM_PVT_NA_MX_2012": "Mexico City",
+  "MM_PVT_NA_MX_2013": "Mexico City",
+  "MM_PVT_NA_MX_2016": "Southeast",
+  "MM_PVT_NA_MX_2017": "Mexico City",
+  "MM_PVT_NA_MX_2018": "West",
+  "MM_PVT_NA_MX_2019": "Mexico City",
+  "MM_PVT_NA_MX_2020": "Mexico City",
+  "MM_PVT_NA_MX_2021": "West",
+  "MM_PVT_NA_MX_2022": "Mexico City",
+  "MM_PVT_NA_MX_2023": "Mexico City",
+  "MM_PVT_NA_MX_2024": "Northeast",
+  "MM_PVT_NA_MX_2025": "West",
+  "MM_PVT_NA_MX_2026": "Mexico City",
+  "MM_PVT_NA_MX_2027": "West",
+  "MM_PVT_NA_MX_2028": "West",
+  "MM_PVT_NA_MX_2029": "Northeast",
+  "MM_PVT_NA_MX_2030": "West",
+  "MM_PVT_NA_MX_2031": "Northeast",
+  "MM_PVT_NA_MX_2032": "West",
+  "MM_PVT_NA_MX_2033": "Mexico City",
+  "MM_PVT_NA_MX_2034": "Southeast",
+  "MM_PVT_NA_MX_2035": "Northeast",
+  "MM_PVT_NA_MX_2036": "Mexico City",
+  "MM_PVT_NA_MX_2037": "Northeast",
+  "MM_PVT_NA_MX_2039": "Mexico City",
+  "MM_PVT_NA_MX_2040": "Mexico City",
+  "MM_PVT_NA_MX_2041": "Mexico City",
+  "MM_PVT_NA_MX_2042": "Southeast",
+  "MM_PVT_NA_MX_2043": "Southeast",
+  "MM_PVT_NA_MX_2044": "Northeast",
+  "MM_PVT_NA_MX_2045": "Northeast",
+  "MM_PVT_NA_MX_2046": "Mexico City",
+  "MM_PVT_NA_MX_2047": "Mexico City",
+  "MM_PVT_NA_MX_2049": "Mexico City",
+  "MM_PVT_NA_MX_2050": "Northeast",
+  "MM_PVT_NA_MX_2051": "Northeast",
+  "MM_PVT_NA_MX_2052": "West",
+  "MM_PVT_NA_MX_2053": "Mexico City",
+  "MM_PVT_NA_MX_2055": "Mexico City",
+  "MM_PVT_NA_MX_2056": "Northeast",
+  "MM_PVT_NA_MX_2057": "Northeast",
+  "MM_PVT_NA_MX_2059": "Mexico City",
+  "MM_PVT_NA_MX_2060": "Mexico City",
+  "MM_PVT_NA_MX_2061": "Mexico City",
+  "MM_PVT_NA_MX_2062": "West",
+  "MM_PVT_NA_MX_2063": "Mexico City",
+  "MM_PVT_NA_MX_2064": "Southeast",
+  "MM_PVT_NA_MX_2065": "Northeast"
+ },
+ "new_books": [
+  "MM_PVT_NA_MX_2000",
+  "MM_PVT_NA_MX_2062",
+  "MM_PVT_NA_MX_2063",
+  "MM_PVT_NA_MX_2064",
+  "MM_PVT_NA_MX_2065"
+ ],
+ "hard_lock_rules": {
+  "_note": "Lock rules 2026-10-30 plus values filter (Nov 3): only these values in the column are hard locks; other non-blank values are reported as ignored lock values in run_meta.json. Decision Nov 3: GT and FP only, as for MM US.",
+  "columns": [
+   "Hard Lock: MM_MX_PVT"
+  ],
+  "values": [
+   "FY28 Lock: GT",
+   "FY28 Lock: FP"
+  ]
+ },
+ "fullcast": {
+  "plan": "FY28 Master Carve c94f62db-c942-4dca-bcc9-5e18d06804cf",
+  "select_node": "fd42fc4b-3098-4a9f-ae67-3fd6448e4f7a",
+  "regions": {
+   "Mexico City": "f1db32aa-667c-4347-ac7a-a9d2e1cd9493",
+   "Northeast": "4f2b888e-b658-4f70-b0d0-18d633f04ac3",
+   "Southeast": "0f0367dc-f5f4-43e9-9b95-cb39e4c78b4c",
+   "West": "801e22fb-0745-4ff8-8e81-bd497557b137"
+  },
+  "book_nodes": {
+   "MM_PVT_NA_MX_2000": "ecfa634e-6b4c-40e4-8216-a542729f7608",
+   "MM_PVT_NA_MX_2001": "0fbfec5e-ca7f-4147-bd0f-7419e06adad5",
+   "MM_PVT_NA_MX_2002": "3f38c617-e917-41be-9538-16e5d44940cc",
+   "MM_PVT_NA_MX_2003": "86386ee4-f2b5-41af-b6ad-a5419520769e",
+   "MM_PVT_NA_MX_2004": "3025a788-3b83-4dd8-bd84-fdd033b569b8",
+   "MM_PVT_NA_MX_2005": "5a86daff-9efe-4ff7-8a9c-0faf43d0fd6b",
+   "MM_PVT_NA_MX_2006": "d5313b28-6774-47f7-809b-3088a6e51b2a",
+   "MM_PVT_NA_MX_2007": "52ef95d4-1d11-424a-b56a-0707a864a483",
+   "MM_PVT_NA_MX_2008": "e568ce40-fdef-47bc-aa3b-7486cb9253b0",
+   "MM_PVT_NA_MX_2009": "4bd32f3d-705d-40c7-ae5b-fda15d040a16",
+   "MM_PVT_NA_MX_2010": "108becd9-9569-49f5-91ab-da21f602f440",
+   "MM_PVT_NA_MX_2012": "52942b5a-baa2-4adf-b0df-871c38c90e88",
+   "MM_PVT_NA_MX_2013": "b034d765-5c50-484f-ae6c-db66cc5c4582",
+   "MM_PVT_NA_MX_2016": "f8a7c180-05d8-4140-9f05-d888935bed54",
+   "MM_PVT_NA_MX_2017": "33676b25-449d-4286-8909-b0257efbd5fc",
+   "MM_PVT_NA_MX_2018": "6a3d1579-94da-4a09-956d-fcc0bfe2cd1e",
+   "MM_PVT_NA_MX_2019": "8ee51708-be61-4699-b17a-1f6f05668906",
+   "MM_PVT_NA_MX_2020": "3c199300-6aec-4231-b774-9596b9f5c2a1",
+   "MM_PVT_NA_MX_2021": "4d887e6d-9db8-41cd-bb77-bcd10ccf9ca1",
+   "MM_PVT_NA_MX_2022": "e48b38b6-38c9-46c5-bb9e-26bd255ee762",
+   "MM_PVT_NA_MX_2023": "2e88376c-209a-44d8-9fed-e25f60878683",
+   "MM_PVT_NA_MX_2024": "5aba127f-d84e-416b-8e0d-7752d4cb9d72",
+   "MM_PVT_NA_MX_2025": "fd8b32fa-b64c-4e4b-b51a-37af4b607db3",
+   "MM_PVT_NA_MX_2026": "c18e6636-f746-4a6f-b4e9-0c651f968cb6",
+   "MM_PVT_NA_MX_2027": "fef8da54-8503-43b4-bc8c-23710a191065",
+   "MM_PVT_NA_MX_2028": "0acd27be-0ba5-4554-9dd1-6d1e91d10d7b",
+   "MM_PVT_NA_MX_2029": "cf301889-e992-48f4-8043-4b070432ac2d",
+   "MM_PVT_NA_MX_2030": "c16503fd-21b4-4647-89e2-dc8ccb0abecc",
+   "MM_PVT_NA_MX_2031": "d0f519ef-bca4-4e2d-a17f-bec9134ec750",
+   "MM_PVT_NA_MX_2032": "acae69d2-88f8-456f-ab10-ac1670429a48",
+   "MM_PVT_NA_MX_2033": "f4689e37-a77e-49a1-92bb-c458291e564f",
+   "MM_PVT_NA_MX_2034": "8dd0f875-2edd-420a-a14c-61fda581988b",
+   "MM_PVT_NA_MX_2035": "904a9089-8eab-4016-93d8-670b8283826a",
+   "MM_PVT_NA_MX_2036": "5582f33c-4ba6-4e9f-b663-37a0b63ec2c5",
+   "MM_PVT_NA_MX_2037": "d3fc3bfa-bda5-4d76-8496-6ffbb58fd415",
+   "MM_PVT_NA_MX_2039": "2afb5123-94cd-4813-b910-6183389d44c7",
+   "MM_PVT_NA_MX_2040": "ac11646b-e6ec-492f-b759-fe38b0e7ba6a",
+   "MM_PVT_NA_MX_2041": "cc0cf542-1c4d-4ea8-9a11-e4bf13dddc71",
+   "MM_PVT_NA_MX_2042": "c72d8530-4c7f-46dd-af39-7315e3092f0d",
+   "MM_PVT_NA_MX_2043": "938bd14d-4fe2-472d-abd4-273fb761837a",
+   "MM_PVT_NA_MX_2044": "62193e9f-aad6-4e83-8c1f-4f65d6e8bdfb",
+   "MM_PVT_NA_MX_2045": "dfe3d993-f3d8-48a0-aab2-a365e160a166",
+   "MM_PVT_NA_MX_2046": "5a8ba969-6b87-4df8-b70e-e2d1f7f7df08",
+   "MM_PVT_NA_MX_2047": "be6133ea-7d66-4c65-8aa0-e1e55e9ca6af",
+   "MM_PVT_NA_MX_2049": "78827e81-5675-4380-be59-16b20237a47f",
+   "MM_PVT_NA_MX_2050": "b5cbd256-d1aa-4d10-9013-ee8cd9c30757",
+   "MM_PVT_NA_MX_2051": "8ac0406d-f223-414d-9c43-d73cf42ebf80",
+   "MM_PVT_NA_MX_2052": "583de0e3-d9f5-433e-9769-ff41f2e5a2f3",
+   "MM_PVT_NA_MX_2053": "0c7dbe5f-12a5-4412-945d-668851b86f7d",
+   "MM_PVT_NA_MX_2055": "0d0436af-527c-494b-bd5b-79904db7b976",
+   "MM_PVT_NA_MX_2056": "e37abd5c-3891-48ce-a880-6a2d0ccb2b2d",
+   "MM_PVT_NA_MX_2057": "111bc5a7-ad46-4019-8fdd-082aa61200a6",
+   "MM_PVT_NA_MX_2059": "16e6278d-5320-4a13-8ad3-e8cab67bf4c8",
+   "MM_PVT_NA_MX_2060": "eb7b2e8a-6ad2-41fb-9b3a-420084f4e2e0",
+   "MM_PVT_NA_MX_2061": "c935ab96-5523-43be-9855-1d3a2c7e1c1d",
+   "MM_PVT_NA_MX_2062": "0bb36be6-fb6b-49b7-887e-588342ec35e1",
+   "MM_PVT_NA_MX_2063": "55da4893-b00e-4229-a9a3-35b885180189",
+   "MM_PVT_NA_MX_2064": "21f5ef27-9cee-4434-983b-1508c2245a1d",
+   "MM_PVT_NA_MX_2065": "f364ce5f-cf1a-4439-9b1b-79b11a3da1e9"
+  },
+  "unassigned_nodes": {
+   "West": "0149b437-219f-458c-9203-68efc1526f11",
+   "Northeast": "266e7597-55f3-4617-ae7e-6e8b298216c1",
+   "Southeast": "2c77badd-dda1-4b28-b59a-d8a62d307434",
+   "Mexico City": "e2256c16-8b44-42ba-8a08-f56ff82caf47"
+  },
+  "audit_metrics": {
+   "_note": "Audit (Step 6) reads these Fullcast metrics per book node with data_state proposed. Check this block before every audit; do not pick a metric from memory.",
+   "bear": {
+    "id": "178a632f-3a34-49d8-a9ab-a76d9bb1abc5",
+    "name": "FY28 Bear Hierarchy Agg"
+   },
+   "accounts": {
+    "id": "ab7d5ac8-0543-43bc-bef9-eab2514c5825",
+    "name": "# of Accounts"
+   },
+   "not_for_audit": {
+    "136029da-7e0c-47a0-84d0-b4011b156bc2": "[ASA] BEAR sums the per-account BEAR field and reads 4 to 10 times too high for a book node; do not use."
+   }
+  },
+  "_note": "Path FY28 Master Carve > All Companies > NA > MX > MM. select_node holds the MM node (MM has no Select node). Node ids read Nov 3 with get_territories; always take node ids from the plan after a push. Book 2063 sits under Mexico City in Fullcast but the Book Index says West."
+ },
+ "other_lock_columns": [
+  "Hard Lock: MM_US_PVT",
+  "Hard Lock: COR_US_PVT",
+  "Hard Lock: MM_CA_PVT",
+  "Hard Lock: SEL_US",
+  "Hard Lock: ENT_MX"
+ ],
+ "priorities": {
+  "_note": "Nov 5 (Owner): MM MX neighbor map for the Carve-Vibe run. Northeast and Southeast never share accounts; every other pair of regions may.",
+  "cross_region": true,
+  "adjacency": {
+   "West": [
+    "Mexico City",
+    "Northeast",
+    "Southeast"
+   ],
+   "Mexico City": [
+    "West",
+    "Northeast",
+    "Southeast"
+   ],
+   "Northeast": [
+    "West",
+    "Mexico City"
+   ],
+   "Southeast": [
+    "West",
+    "Mexico City"
+   ]
+  }
+ }
+}

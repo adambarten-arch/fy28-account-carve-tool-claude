@@ -65,7 +65,7 @@
   "SEL_PVT_NA_US_4029": "West",
   "SEL_PVT_NA_US_4030": "Southeast",
   "SEL_PVT_NA_US_4031": "Northeast",
-  "SEL_PVT_NA_US_4032": "Midwest",
+  "SEL_PVT_NA_US_4032": "West",
   "SEL_PVT_NA_US_4033": "TOLA",
   "SEL_PVT_NA_US_4034": "Northeast",
   "SEL_PVT_NA_US_4035": "TOLA",
@@ -76,22 +76,22 @@
   "SEL_PVT_NA_US_4040": "Midwest",
   "SEL_PVT_NA_US_4041": "Southeast",
   "SEL_PVT_NA_US_4042": "Southeast",
-  "SEL_PVT_NA_US_4043": "Southeast",
+  "SEL_PVT_NA_US_4043": "Northeast",
   "SEL_PVT_NA_US_4044": "West",
   "SEL_PVT_NA_US_4045": "Northeast",
   "SEL_PVT_NA_US_4046": "Northeast",
   "SEL_PVT_NA_US_4047": "Northeast",
   "SEL_PVT_NA_US_4048": "Northeast",
-  "SEL_PVT_NA_US_4056": "Midwest",
-  "SEL_PVT_NA_US_4057": "Northeast",
-  "SEL_PVT_NA_US_4058": "Northeast",
-  "SEL_PVT_NA_US_4059": "Northeast",
-  "SEL_PVT_NA_US_4060": "Northeast",
-  "SEL_PVT_NA_US_4061": "Northeast",
-  "SEL_PVT_NA_US_4062": "Southeast",
-  "SEL_PVT_NA_US_4063": "TOLA",
-  "SEL_PVT_NA_US_4064": "TOLA",
-  "SEL_PVT_NA_US_4065": "West"
+  "SEL_PVT_NA_US_4056": "West",
+  "SEL_PVT_NA_US_4057": "West",
+  "SEL_PVT_NA_US_4058": "TOLA",
+  "SEL_PVT_NA_US_4059": "Midwest",
+  "SEL_PVT_NA_US_4060": "Midwest",
+  "SEL_PVT_NA_US_4061": "Midwest",
+  "SEL_PVT_NA_US_4062": "Northeast",
+  "SEL_PVT_NA_US_4063": "Northeast",
+  "SEL_PVT_NA_US_4064": "Southeast",
+  "SEL_PVT_NA_US_4065": "Southeast"
  },
  "new_books": [
   "SEL_PVT_NA_US_4056",
@@ -212,12 +212,47 @@
   "Hard Lock: ENT_MX"
  ],
  "book_index_source": {
-  "tab": "Book Index (saved CSV in DBX csv folder, Oct 30)",
-  "book_column": "E (Account Book Name, contains SEL_PVT_NA_US)",
-  "region_column": "B (FY28 Assigned Region (proposed))",
-  "status": "verified Oct 30: 59 books, regions identical to the Fullcast draft (Northeast 14, Midwest 13, Southeast 12, TOLA 12, West 8)"
+  "file": "Master_ FY28 Account Carve - Book Mapping_ Detail_9Nov.csv",
+  "book_column": "C (Account Book Name)",
+  "region_column": "E (FY28 Assigned Region)",
+  "books": 59,
+  "status": "refreshed Nov 10 for run2; 12 books changed region vs the Oct 30 index (4032, 4043, 4056 to 4065); regions now Midwest 14, Southeast 12, Northeast 12, TOLA 11, West 10",
+  "changed_books_note": "4032 and 4043 are marked Changed Geo in the file"
  },
  "exclude_books": [
   "SEL_PVT_NA_US_SV"
- ]
+ ],
+ "priorities": {
+  "cross_region": true,
+  "adjacency": {
+   "West": [
+    "Midwest",
+    "TOLA"
+   ],
+   "Midwest": [
+    "West",
+    "TOLA",
+    "Northeast",
+    "Southeast"
+   ],
+   "TOLA": [
+    "West",
+    "Midwest",
+    "Northeast",
+    "Southeast"
+   ],
+   "Northeast": [
+    "Midwest",
+    "TOLA",
+    "Southeast"
+   ],
+   "Southeast": [
+    "Midwest",
+    "TOLA",
+    "Northeast"
+   ]
+  },
+  "geo_align_goal": null,
+  "_geo_note": "Nov 11: geo_align_goal is blank by default (intake leaves it blank); when blank the engine assumes 0.75 for this segment. Geo alignment is checked first; contiguous regions (adjacency) open only while the book stays at or above the goal."
+ }
 }

@@ -27,9 +27,15 @@ if OUT == "auto":  # new layout: runs/<segment>/<iteration>/ (older runs stay wh
 # ---------------- parameters: segment settings file + per-iteration overrides ----------------
 SEG = json.load(open(_a.segment))
 P = dict(SEG["params"])
+P.setdefault("account_tests", True)   # Nov 11: ON by default for every new run: each account is judged on its own FY28 segment and billing country test. --set account_tests=false reproduces the legacy whole-family basis (older runs)
+P.setdefault("mega_in_targets", True)   # Nov 11 (Adam): a mega family and its book count in the cell targets; --set mega_in_targets=false reproduces the earlier basis
 if "disruption_cap" in P: P["retained_target"] = round(1 - P["disruption_cap"], 10)   # Nov 4: one rule; retention = 1 - disruption cap
+_EP_OVR = {}   # Nov 11: engine settings chosen in the dashboard Intake tab (soft-lock ranking, over-band release, rank seed); recorded in run_meta engine_params
+_EP_KEYS = {"ranking": str, "release_over_band": bool, "rank_seed": int}
 for kv in _a.set:
     k, v = kv.split("=", 1)
+    if k in _EP_KEYS:
+        _EP_OVR[k] = (v.lower() in ("1", "true", "yes", "on")) if _EP_KEYS[k] is bool else _EP_KEYS[k](v); continue
     if k not in P: raise SystemExit(f"unknown parameter {k}; known: {sorted(P)}")
     P[k] = type(P[k])(v) if not isinstance(P[k], bool) else v.lower() in ("1", "true", "yes")
 if "disruption_cap" in P and not any(kv.split("=",1)[0] == "retained_target" for kv in _a.set):
@@ -71,9 +77,23 @@ if VERT:   # vertical test (Nov 3, MM US): a hierarchy's vertical is the value o
 # Foundational customer rule (all segments): aggregated ACV across the WHOLE ultimate-parent hierarchy (every account
 # sharing the Ult Parent ID in the DBX tab, even children booked outside this segment) over cust_threshold = whole hierarchy is a customer.
 _all_acv = pd.to_numeric(df["active_acv_usd"], errors="coerce").fillna(0).groupby(df["Account: Ult Parent ID"]).sum()
+ACCT = bool(P["account_tests"])
+_segv = P["fy28_segment"].split("|")
+for _f in (df, m):
+    _f["_pass"] = _f["Carving Account Book Segment (Account Id)"].isin(_segv) & (_f["billing_country"] == P["country"])
+df["_unit"] = df["Account: Ult Parent ID"]
+if ACCT:   # only accounts that pass both tests count; the family total is built from them alone
+    _fp_fam = set(m.loc[(m["child/parent"] == "Parent") & ~m["_pass"], "uid"])   # parents in the segment's books that fail a test
+    _sc = df[df["Account: Ult Parent ID"].isin(_fp_fam) & df["_pass"] & (df["child/parent"] == "Child")]
+    df.loc[_sc.index, "_unit"] = _sc["Account: Ult Parent ID"] + "|S"   # Nov 11 (Phase 2): passing children of a failing parent stay in the segment as their own unit
+    m["uid"] = df["_unit"].reindex(m.index)
+    _dpu = df[df["_pass"]].drop_duplicates("Account: ID")
+    _all_acv = pd.to_numeric(_dpu["active_acv_usd"], errors="coerce").fillna(0).groupby(_dpu["_unit"]).sum()
 m["acv_hier_all"] = m["uid"].map(_all_acv).fillna(0)
 # Nov 4 customer rule "any_account": an account is a customer when its own active ACV is over cust_threshold; a hierarchy is a customer when its parent OR any child is (counts once).
 _any_cust = (pd.to_numeric(df["active_acv_usd"], errors="coerce").fillna(0) > P["cust_threshold"]).groupby(df["Account: Ult Parent ID"]).any()
+if ACCT:
+    _any_cust = (pd.to_numeric(_dpu["active_acv_usd"], errors="coerce").fillna(0) > P["cust_threshold"]).groupby(_dpu["_unit"]).any()
 def _lock_text(frame):
     """Non-blank value(s) of the segment hard-lock column(s). Empty, whitespace-only and 0 are not locks. Several columns join in settings order."""
     out = pd.Series("", index=frame.index)
@@ -123,6 +143,17 @@ h = pd.DataFrame({
     "fp_flag": par["any_fp"].values,
 })
 if VERT: h["vert_raw"] = par["vert_raw"].values
+if ACCT:
+    _srows = []
+    for _u, _g in m[m["uid"].str.endswith("|S")].groupby("uid"):
+        _pr = h[h.hierarchy_id == _u[:-2]].iloc[0].to_dict(); _bk = _g["Book: Name"].mode().iloc[0]
+        _pr.update(hierarchy_id=_u, book=_bk, region=BOOK_INDEX.get(_bk, "Unmapped"), is_qc_book=False, acv_parent=0.0, acv_hier=float(_all_acv.get(_u, 0)),
+                   customer=(bool(_any_cust.get(_u, False)) if P["customer_rule"] != "aggregated" else float(_all_acv.get(_u, 0)) > P["cust_threshold"]),
+                   acct_geo=_g["FY27 Global Geography Segment"].mode().iloc[0], billing_state=_g["billing_state"].iloc[0], fy28_segment=_segv[0], country=P["country"],
+                   has_quebec=False, parent_qc=False, gt_flag=bool(_g["gt"].any()), fp_flag=False)
+        _srows.append(_pr)
+    if _srows: h = pd.concat([h, pd.DataFrame(_srows)], ignore_index=True)
+h["split_pin"] = h.hierarchy_id.str.endswith("|S") if ACCT else False
 h["geo_aligned"] = (h["acct_geo"] == h["region"])
 if VERT:
     h["vertical"] = h.vert_raw.where(h.vert_raw.isin(VERT["values"]), "")
@@ -132,6 +163,14 @@ if VERT:
     h["cell"] = np.where(h.no_vert | ~h.acct_geo.isin(REGIONS), "", h.vertical + "|" + h.acct_geo)   # the cell this hierarchy belongs to (own vertical x own geography)
 else:
     h["no_vert"] = False; h["vert_aligned"] = False; h["cell"] = ""
+if ACCT:   # families whose parent passes: BEAR, account count and customer flag come from the passing accounts of the family (any book), not the whole-hierarchy field
+    _dpb = pd.to_numeric(_dpu["ASA New BEAR (Account Ext)"], errors="coerce").fillna(0).groupby(_dpu["_unit"]).sum()
+    _dpn = _dpu.groupby("_unit").size()
+    _mv = _dpb[_dpb.index.str.endswith("|S")]; _mv.index = _mv.index.str[:-2]
+    h["bear"] = h["bear"] - np.where(h.hierarchy_id.str.endswith("|S"), 0.0, h.hierarchy_id.map(_mv).fillna(0).values)   # split-off children leave the failing parent's total
+    _okp = h["fy28_segment"].isin(_segv) & (h["country"] == P["country"])
+    h.loc[_okp, "bear"] = h.loc[_okp, "hierarchy_id"].map(_dpb).fillna(0).values
+    h.loc[_okp, "accounts"] = h.loc[_okp, "hierarchy_id"].map(_dpn).fillna(0).astype(int).values
 h["bear_total"] = h["bear"]
 
 # ---------------- step 3/4: forced moves, hard locks ----------------
@@ -208,9 +247,31 @@ if P["include_incoming_in_target"]:
         x = x[x.vertical.isin(VERT["values"])]
         x["cell"] = x.vertical + "|" + x.region
     x["qc"] = (x["billing_state"].str.strip().str.lower() == "quebec") & P["quebec_exception"]
+    if ACCT: x["Account: Ult Parent ID"] = x["_unit"]   # passing children of a failing parent with no booked member arrive as their own incoming unit
     x = x[(~x["Account: Ult Parent ID"].isin(set(h.hierarchy_id))) & (~x.qc) & (x.region.isin(REGIONS))]
     inc = x
     print("INCOMING", len(inc), inc.groupby(_G).bear.sum().round(0).to_dict())
+SPLIT = pd.DataFrame()
+def _build_split():
+    _src = {u: "In-segment family" for u in h.loc[~(h.seg_fail | h.cty_fail), "hierarchy_id"]}
+    if len(inc): _src.update({u: "Incoming family" for u in inc["Account: Ult Parent ID"].unique()})
+    f = df.drop_duplicates("Account: ID")
+    f = f[f["Account: Ult Parent ID"].isin(_src) & ~f["_pass"]].copy()
+    _sf = ~f["Carving Account Book Segment (Account Id)"].isin(_segv); _cf = f["billing_country"] != P["country"]
+    f["reason"] = np.select([_sf & _cf, _sf, _cf], ["FY28 segment and billing country", "FY28 segment", "Billing country"], "")
+    f["in_books_today"] = np.where(f["Book: Name"].str.contains(P["book_filter"]) & ~f["Book: Name"].isin(SEG.get("exclude_books", [])), "Yes", "No")
+    _g = df.drop_duplicates("Account: ID"); _g = _g[_g["_unit"].str.endswith("|S")].copy()
+    _pf = df[(df["child/parent"] == "Parent")].drop_duplicates("Account: Ult Parent ID").set_index("Account: Ult Parent ID")
+    _pt = _pf["Carving Account Book Segment (Account Id)"].isin(_segv); _pc = _pf["billing_country"] == P["country"]
+    _prs = pd.Series(np.select([~_pt & ~_pc, ~_pt, ~_pc], ["Parent fails FY28 segment and billing country", "Parent fails FY28 segment", "Parent fails billing country"], ""), index=_pf.index)
+    _gd = pd.DataFrame({"hierarchy_id": _g["_unit"], "account_id": _g["Account: ID"], "role": _g["child/parent"], "family_source": "Split from failing parent",
+        "failed_test": _g["Account: Ult Parent ID"].map(_prs), "fy28_segment": _g["Carving Account Book Segment (Account Id)"], "billing_country": _g["billing_country"],
+        "in_books_today": np.where(_g["Book: Name"].str.contains(P["book_filter"]) & ~_g["Book: Name"].isin(SEG.get("exclude_books", [])), "Yes", "No"),
+        "current_book": _g["Book: Name"], "account_bear": pd.to_numeric(_g["ASA New BEAR (Account Ext)"], errors="coerce").fillna(0).values})
+    _fd = pd.DataFrame({"hierarchy_id": f["Account: Ult Parent ID"], "account_id": f["Account: ID"], "role": f["child/parent"], "family_source": f["Account: Ult Parent ID"].map(_src),
+        "failed_test": f["reason"], "fy28_segment": f["Carving Account Book Segment (Account Id)"], "billing_country": f["billing_country"], "in_books_today": f["in_books_today"],
+        "current_book": f["Book: Name"], "account_bear": pd.to_numeric(f["ASA New BEAR (Account Ext)"], errors="coerce").fillna(0).values})
+    return pd.concat([_fd, _gd]).sort_values(["hierarchy_id", "role", "account_id"])
 reg_bear = inscope.groupby(_G).bear.sum()
 if len(inc): reg_bear = reg_bear.add(inc.groupby(_G).bear.sum(), fill_value=0)
 reg_books_all = pd.Series({b: KEY(b) for b in BOOK_INDEX}).value_counts()
@@ -236,7 +297,7 @@ for b in books:
     base = s[~s.forced].bear.sum()  # BEAR left after forced moves
     shed = base - hi
     if shed > 0:
-        cand = s[(~s.hard) & (~s.forced) & (~s.no_vert) & (s.bear > 0)].sort_values("bear", ascending=False)
+        cand = s[(~s.hard) & (~s.forced) & (~s.no_vert) & (~s.split_pin) & (s.bear > 0)].sort_values("bear", ascending=False)   # split units (passing children of a failing parent) are never released
         # never release so many that the 60% retained requirement can no longer be met
         max_rel = max(0, len(cand) - int(sz.loc[b, "soft_needed"]))
         cum, ids = 0.0, []
@@ -285,7 +346,10 @@ for b in books:
     if s.empty:
         fill_info[b] = dict(pool_non_qc=0, pool_qc=0, placed=0, placed_non_qc=0, placed_qc=0, n_step=np.nan); continue
     need = int(sz.loc[b, "soft_needed"])
-    pool = s[(~s.hard) & (~s.forced) & (~s.release) & (~s.no_vert)]
+    _pins = s[s.split_pin & (~s.hard) & (~s.forced)]   # Nov 11: a split unit booked here stays here as its own unit; it counts toward the retained floor and is not part of the ranking pool
+    for _i in _pins.index: h.loc[_i, ["soft", "soft_source"]] = [True, "Split unit retained (parent fails)"]
+    need = max(0, need - len(_pins))
+    pool = s[(~s.hard) & (~s.forced) & (~s.release) & (~s.no_vert) & (~s.split_pin)]
     non_q = pool[~pool.has_quebec]
     q = pool[pool.has_quebec] if (bool(s.is_qc_book.iloc[0]) and P["quebec_soft_lock_in_qc_books"]) else pool.iloc[0:0]
     share = s[~s.forced & s.in_balance].customer.mean() if (~s.forced & s.in_balance).any() else 0.5
@@ -479,7 +543,7 @@ if NEWLOCK:
     _cfail = np.where(acc.seg_fail_a & acc.cty_fail_a, "segment and country", np.where(acc.seg_fail_a, "segment", np.where(acc.cty_fail_a, "country", "")))
     acc["lock_honored"] = np.where(acc.lock_text == "", "",
                            np.where(_nhr != "", "No: " + _nhr,
-                           np.where(_cfail != "", "Yes, but the account fails the " + pd.Series(_cfail, index=acc.index) + " check (stays with its locked family)", "Yes")))
+                           np.where(_cfail != "", (("No: the account fails the " + pd.Series(_cfail, index=acc.index) + " check (excluded and flagged in Split hierarchies)") if ACCT else ("Yes, but the account fails the " + pd.Series(_cfail, index=acc.index) + " check (stays with its locked family)")), "Yes")))
 def acc_stage(r):
     if r.is_orphan: return f"Not in scope: parent outside {SEG.get('segment_label') or P.get('segment_name')} books"
     st = r.hier_status
@@ -526,7 +590,7 @@ trace["has_quebec"] = np.where(trace.has_quebec, "Yes", "")
 trace = trace.rename(columns={"book": "fy27_book", "final_status": "final_outcome"}).sort_values(["fy27_book", "bear"], ascending=[True, False])
 
 # ---------------- lock upload ----------------
-lk = acc[acc.locked].copy()
+lk = acc[acc.locked & (acc["_pass"] if ACCT else True)].copy()
 lk["lock_type"] = lk["hier_status"].map({"Hard lock: GT": "Hard", "Hard lock: FP": "Hard", "Hard lock": "Hard", "Soft lock": "Soft"})
 lk["ultimate_parent_id"] = lk["Account: Ult Parent ID"]
 lk["is_ultimate_parent"] = np.where(lk["Account: ID"] == lk["Account: Ult Parent ID"], "Yes", "No")
@@ -581,7 +645,7 @@ if NEWLOCK:
     _lr(_lra, "Lock not honored", lambda r: _hh.loc[r["Account: Ult Parent ID"], "nh_reason"] + "; whole hierarchy goes through the normal carve")
     _c = _d[_in_seg & (_d._lk != "") & _d["Account: Ult Parent ID"].isin(_hh.index[_hh.hard]) &
             (~_d["Carving Account Book Segment (Account Id)"].isin(P["fy28_segment"].split("|")) | (_d["billing_country"] != P["country"]))]
-    _lr(_c, "Locked account fails segment or country (hierarchy lock honored)", "stays with its locked family in the parent's book")
+    _lr(_c, ("Locked account fails segment or country (excluded from the family lock)" if ACCT else "Locked account fails segment or country (hierarchy lock honored)"), ("excluded: not locked, not counted, flagged in Split hierarchies" if ACCT else "stays with its locked family in the parent's book"))
     _o = _d[(~_in_seg) & (_d._lk != "")]
     _lr(_o, "Data gap: lock on an account in a book outside this segment's books", "not honored and kept out of the lock file; current book shown")
     _orph = acc[acc.is_orphan & (acc.lock_text != "")]
@@ -592,7 +656,7 @@ if NEWLOCK:
     if VERT:
         _lo = _d[_in_seg & (_d._lk != "") & _d["Account: Ult Parent ID"].isin(_hh.index[_hh.hard & _hh.no_vert])]
         _lr(_lo, "Hard locked, no vertical (left-out hierarchy)", "lock honored; the hierarchy has no vertical so it is never soft-locked (parking lot, needs review)")
-    _mb = acc[acc.hier_honored & acc.child_other_book]
+    _mb = acc[acc.hier_honored & acc.child_other_book & (acc["_pass"] if ACCT else True)]
     _lr(_d[_d["Account: ID"].isin(_mb["Account: ID"])], "Member of a locked hierarchy sits in a different book", "hierarchy goes to the parent's book")
 # ---------------- save ----------------
 import os
@@ -601,14 +665,34 @@ ENGINE_EXTRA = {}
 if _a.method == "engine":   # Nov 3 fork: engine placement, no Fullcast step. Adds files; nothing above is changed.
     import engine_place
     _AG = {}
-    for (_u_, _g_), _n_ in m.groupby(["uid", "FY27 Global Geography Segment"]).size().items(): _AG.setdefault(_u_, {})[_g_] = int(_n_)   # per-account geography counts, for the alignment goals
-    _pl, _es, _diag, _ep = engine_place.run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, {**(SEG.get("engine_method") or {}), **(SEG.get("priorities") or {})}, _AG)
+    _agsrc = df[df["_pass"] & df["_unit"].isin(set(h.hierarchy_id))].drop_duplicates("Account: ID").drop(columns=["uid"], errors="ignore").rename(columns={"_unit": "uid"}) if ACCT else m
+    for (_u_, _g_), _n_ in _agsrc.groupby(["uid", "FY27 Global Geography Segment"]).size().items(): _AG.setdefault(_u_, {})[_g_] = int(_n_)   # per-account geography counts, for the alignment goals
+    _pl, _es, _diag, _ep = engine_place.run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, {**(SEG.get("engine_method") or {}), **(SEG.get("priorities") or {}), **_EP_OVR}, _AG)
     _pl.to_csv(f"{OUT}/engine_placement.csv", index=False); _es.to_csv(f"{OUT}/engine_book_summary.csv", index=False)
-    _ap = acc[["Account: ID", "uid", "child/parent", "Book: Name", "bear_acct"]].rename(columns={"Account: ID": "account_id", "uid": "hierarchy_id", "child/parent": "role", "Book: Name": "fy27_book", "bear_acct": "account_bear"})
-    _ap = _ap.merge(_pl[["hierarchy_id", "proposed_book", "outcome"]], on="hierarchy_id", how="left"); _ap["proposed_book"] = _ap.proposed_book.fillna(""); _ap["outcome"] = _ap.outcome.fillna("Not in scope: parent outside this segment's books")
+    if ACCT:
+        _okf = set(h.hierarchy_id[~(h.seg_fail | h.cty_fail)]); _bk = df.drop_duplicates("Account: ID")
+        _inb = lambda fr: fr["Book: Name"].str.contains(P["book_filter"]) & ~fr["Book: Name"].isin(SEG.get("exclude_books", []))
+        _a1 = _bk[_bk["_unit"].isin(_okf) & _bk["_pass"]].copy(); _a1["Account: Ult Parent ID"] = _a1["_unit"]; _a1["source"] = np.where(_inb(_a1), "In-segment", "Family member outside the books (passes)")
+        _a2 = acc[~acc.uid.isin(_okf)].drop(columns=["Account: Ult Parent ID"]).rename(columns={"uid": "Account: Ult Parent ID"}).copy(); _a2["source"] = "In-segment (parent fails; family leaves)"
+        _a3 = inc.drop_duplicates("Account: ID").copy() if len(inc) else inc; _a3["source"] = "Incoming"
+        _all = pd.concat([x[["Account: ID", "Account: Ult Parent ID", "child/parent", "Book: Name", "ASA New BEAR (Account Ext)", "source"]] for x in (_a1, _a2, _a3) if len(x)])
+        _ap = pd.DataFrame({"account_id": _all["Account: ID"], "hierarchy_id": _all["Account: Ult Parent ID"], "role": _all["child/parent"], "fy27_book": _all["Book: Name"],
+                            "account_bear": pd.to_numeric(_all["ASA New BEAR (Account Ext)"], errors="coerce").fillna(0), "source": _all["source"]})
+        _ap = _ap.merge(_pl[["hierarchy_id", "proposed_book", "outcome"]], on="hierarchy_id", how="left"); _ap["proposed_book"] = _ap.proposed_book.fillna(""); _ap["outcome"] = _ap.outcome.fillna("Not in scope: parent outside this segment's books")
+        _chk = _ap[_ap.source != "In-segment (parent fails; family leaves)"].groupby("hierarchy_id").agg(n=("account_id", "size"), b=("account_bear", "sum")).join(_pl.set_index("hierarchy_id")[["accounts", "hierarchy_bear"]], how="inner")
+        _bad = _chk[((_chk.n - _chk.accounts).abs() > 0) | ((_chk.b - _chk.hierarchy_bear).abs() > 1)]
+        print("ACCOUNT CHECK: hierarchies whose account rows differ from the engine totals:", len(_bad), "of", len(_chk))
+        if len(_bad): print(_bad.head(10).to_string())
+        ACCT_CHECK = dict(hierarchies_checked=int(len(_chk)), hierarchies_with_difference=int(len(_bad)))
+    else:
+        _ap = acc[["Account: ID", "uid", "child/parent", "Book: Name", "bear_acct"]].rename(columns={"Account: ID": "account_id", "uid": "hierarchy_id", "child/parent": "role", "Book: Name": "fy27_book", "bear_acct": "account_bear"})
+        _ap = _ap.merge(_pl[["hierarchy_id", "proposed_book", "outcome"]], on="hierarchy_id", how="left"); _ap["proposed_book"] = _ap.proposed_book.fillna(""); _ap["outcome"] = _ap.outcome.fillna("Not in scope: parent outside this segment's books")
+
     _ap.to_csv(f"{OUT}/engine_account_placement.csv", index=False)
-    ENGINE_EXTRA = dict(method="engine", engine_params=_ep, engine_diag=_diag)
+    if ACCT: SPLIT = _build_split(); SPLIT.to_csv(f"{OUT}/split_accounts.csv", index=False); print("SPLIT ACCOUNTS", len(SPLIT), "in", SPLIT.hierarchy_id.nunique(), "families")
+    ENGINE_EXTRA = dict(method="engine", engine_params=_ep, engine_diag=_diag, account_check=(ACCT_CHECK if ACCT else None))
     print("ENGINE", _pl.outcome.value_counts().to_dict(), "bear in band:", int(_es.bear_in_band.sum()), "/", int((_es.target_bear == _es.target_bear).sum()), "customer families in band:", int(_es.customer_families_in_band.sum()), "within disruption cap:", int(_es.within_disruption_cap.sum()), "constrained:", int(_es.constrained.sum()), "accounts in band (info):", int(_es.accounts_in_band.sum()))
+if ACCT and _a.method != "engine": SPLIT = _build_split(); SPLIT.to_csv(f"{OUT}/split_accounts.csv", index=False); print("SPLIT ACCOUNTS", len(SPLIT), "in", SPLIT.hierarchy_id.nunique(), "families")   # Carve-Fullcast lane: Split hierarchies list for the locking design review
 if NEWLOCK: pd.DataFrame(LR, columns=["account_id","hierarchy_id","role","current_book","billing_country","fy28_segment","lock_text","finding","detail"]).to_csv(f"{OUT}/lock_review.csv", index=False)
 import data_gaps
 _hc = list(HARD.get("columns", [])) + list(HARD.get("nonblank_any", [])) + list(HARD.get("fp", {}).get("all_nonblank", [])) + ([HARD["gt"]["column"]] if "gt" in HARD else [])
@@ -640,9 +724,9 @@ json.dump(dict(rules_version=P["_rules_version"], lock_review_findings=(pd.Serie
                inputs=_INPUT_RECORD, **EXTRA, **ENGINE_EXTRA), open(f"{OUT}/run_meta.json", "w"), indent=1, default=str)
 try:  # stage tracking: a freshly built run is at stage 4 Review
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from set_stage import write_stage
-    write_stage(OUT, 4, "Built, not pushed; waiting on your review")
+    write_stage(OUT, 4, "Locking design review; lock file push in progress")
 except Exception as _e: print("stage.json not written:", _e)
 print("CHECKS", checks)
 print("INVARIANTS", inv)
-print("REGION TARGETS", {k: round(v) for k, v in reg_target.items()})
+print("REGION TARGETS", {k: (round(v) if v == v else None) for k, v in reg_target.items()})   # Nov 11: a region with no books has a NaN target (ENT MX); do not crash on the print
 print(bs[["book", "region", "fy27_hierarchies", "forced_total", "hard_total", "soft_needed", "soft_placed", "retained_pct", "max_disruption_pct", "retained_bear_vs_target", "flag_count"]].round(3).to_string())

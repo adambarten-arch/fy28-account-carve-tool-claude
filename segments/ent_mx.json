@@ -107,5 +107,30 @@
   "Hard Lock: COR_US_PVT",
   "Hard Lock: MM_CA_PVT",
   "Hard Lock: MM_MX_PVT"
- ]
+ ],
+ "priorities": {
+  "cross_region": true,
+  "adjacency": {
+   "West": [
+    "Mexico City",
+    "Northeast",
+    "Southeast"
+   ],
+   "Mexico City": [
+    "West",
+    "Northeast",
+    "Southeast"
+   ],
+   "Northeast": [
+    "West",
+    "Mexico City"
+   ],
+   "Southeast": [
+    "West",
+    "Mexico City"
+   ]
+  },
+  "geo_align_goal": null,
+  "_geo_note": "Nov 11: geo_align_goal is blank by default (intake leaves it blank); when blank the engine assumes 0.75 for this segment. Geo alignment is checked first; contiguous regions (adjacency) open only while the book stays at or above the goal."
+ }
 }

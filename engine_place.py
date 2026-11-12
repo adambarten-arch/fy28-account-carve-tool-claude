@@ -7,11 +7,12 @@ books still outside the BEAR band, in this order: other vertical in the same reg
 Nov 9 addition: per-book alignment goals (vert_align_goal for MM US / COR US, geo_align_goal for all segments; share of a book's accounts, None = off). The disruption cap still wins; pins
 prefer aligned families; a vertical / neighbor trade is allowed only if both books stay at or above the goal for the dimension it changes; BEAR and customer balance rank the allowed moves.
 Settings come from segment JSON "priorities" (weights, bands, adjacency); every value is recorded in run_meta. Pure python."""
-import math, bisect
+import math, bisect, random
 import pandas as pd
 
 DEFAULTS = dict(w_bear=3.0, w_fam=1.0, fam_band=0.10, count_band=0.10, lam=0.02, max_iter=3000, swap_sample=40, pair_width=8,
-                cross_region=True, trade_vertical=True, trade_iter=600, adjacency={}, vert_align_goal=None, geo_align_goal=None, pin_repair=False)
+                cross_region=True, trade_vertical=True, trade_iter=600, adjacency={}, vert_align_goal=None, geo_align_goal=None, pin_repair=False,
+                ranking="smallest_over_band", release_over_band=False, rank_seed=7)   # Nov 11: soft-lock ranking and over-band release settings. Vibe default = smallest_over_band (best score in the SEL US matrix, Nov 11); ranking="stratified" reproduces the earlier behaviour exactly
 
 
 def _choose(us, k, avg):
@@ -23,12 +24,32 @@ def _choose(us, k, avg):
     return [us[int((i + 0.5) * n / k)] for i in range(k)]
 
 
+RANKINGS = ("stratified", "smallest_over_band", "target_seeking", "highest_first", "random")
+
+
+def _rank(us, k, avg, mode="stratified", over_band=False, over_tgt=False, rng=None):
+    """Which k families a book keeps. stratified = the original pick (_choose); smallest_over_band = smallest-BEAR first only in books above their band top;
+    target_seeking = smallest first in books above target, largest first in books below target; highest_first; random (seeded)."""
+    n = len(us)
+    if k <= 0 or n == 0: return []
+    if k >= n: return us
+    if mode == "smallest_over_band" and over_band: return sorted(us, key=lambda x: x["bear"])[:k]
+    if mode == "target_seeking": s_ = sorted(us, key=lambda x: x["bear"]); return s_[:k] if over_tgt else s_[::-1][:k]
+    if mode == "highest_first": return sorted(us, key=lambda x: -x["bear"])[:k]
+    if mode == "random": return rng.sample(list(us), k)
+    return _choose(us, k, avg)
+
+
 def _run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None, pin_need=None):
     ep = {**DEFAULTS, **(ep or {})}
+    RK = ep.get("ranking") or "smallest_over_band"; assert RK in RANKINGS, RK
+    RNG = random.Random(int(ep.get("rank_seed", 7))); RK_ST = {}
     def _g(x):
         if x in (None, ""): return None
         x = float(x); return x / 100.0 if x > 1 else x
     gv = _g(ep.get("vert_align_goal")) if VERT else None; gg = _g(ep.get("geo_align_goal"))
+    ep["geo_align_assumed"] = False
+    if gg is None and ep.get("adjacency"): gg = 0.75; ep["geo_align_assumed"] = True   # Nov 11: blank geo goal = assume 75% (per segment) so geo alignment is checked first and contiguous regions open only at goal
     ep["vert_align_goal"], ep["geo_align_goal"] = gv, gg
     wb, wf = float(ep["w_bear"]), float(ep["w_fam"])
     def _f(b, f, T, F):
@@ -65,7 +86,7 @@ def _run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None, pin_need
     def al_g(hid, b): return int(geo_of.get(hid, {}).get(_bp(b)[1], 0))
     fav = {b: 0 for b in books}; fag = {b: 0 for b in books}; held = set()
     def _pin_pick(b, cand, k, avg):   # BEAR-spaced pick by default; a book that fell short of a goal in the previous pass swaps in more aligned families until its shortfall is covered
-        base = _choose(cand, k, avg); nd = (pin_need or {}).get(b)
+        base = _rank(cand, k, avg, RK, *RK_ST.get(b, (False, False)), RNG); nd = (pin_need or {}).get(b)
         if not nd or (gv is None and gg is None): return base
         nv, ng = nd; ids = {id(u) for u in base}; P_ = list(base); Q = [u for u in cand if id(u) not in ids]
         def a_(u): return (al_v(u["hid"], b) if gv is not None else 0, al_g(u["hid"], b) if gg is not None else 0)
@@ -90,12 +111,13 @@ def _run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None, pin_need
         cust = int(bool(r["customer"]))
         g = (r["cell"] if VERT else (r["acct_geo"] if r["acct_geo"] in REGIONS else ""))
         meta[hid] = (cur, acc, float(r["bear_total"]), g, cust)
-        if r["hard"]: _fix(hid, cur, cur, "Hard lock (fixed)", acc, bear, cust)
+        if r.get("split_pin") and not r["hard"]: _fix(hid, cur, cur, "Retained (split from failing parent)", acc, bear, cust)
+        elif r["hard"]: _fix(hid, cur, cur, "Hard lock (fixed)", acc, bear, cust)
         elif r["forced_sc"]: placed[hid] = ("", "Leaves segment (forced: segment or country)")
         elif not r["in_balance"]: _fix(hid, cur, cur, "Held in place (Quebec parent, not balanced)", acc, bear, cust)
         elif r["forced_quebec"]: quebec.append((hid, cur, bear, acc, r["acct_geo"], cust))
-        elif VERT and r["no_vert"]: placed[hid] = ("", "Left out (no vertical)")
-        elif not g or g not in gbooks: floaters.append(dict(hid=hid, cur=cur, bear=bear, acc=acc, cust=cust, g="", inc=False))
+        elif VERT and r["no_vert"]: floaters.append(dict(hid=hid, cur=cur, bear=bear, acc=acc, cust=cust, g="", inc=False, nv=True, geo=(r["acct_geo"] if r["acct_geo"] in REGIONS else "")))   # Nov 11: no usable vertical is handled like no usable geography (a floater: kept to meet the retained floor, else placed to fill the largest gap)
+        elif not g or g not in gbooks: floaters.append(dict(hid=hid, cur=cur, bear=bear, acc=acc, cust=cust, g="", inc=False, nv=False))
         else: units.append(dict(hid=hid, cur=cur, bear=bear, acc=acc, cust=cust, g=g, inc=False))
     for hid, cur, bear, acc, geo, cust in quebec:
         cands = [b for b in books if qc_tok in b and BOOK_INDEX.get(b) == geo]
@@ -114,6 +136,10 @@ def _run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None, pin_need
     _bkg = {b: KEY(b) for b in books}
     _tb = {G: (sum(load_b[b] for b in bl) + sum(u["bear"] for u in units if u["g"] == G)) / len(bl) for G, bl in gbooks.items()}
     head = {b: _tb[_bkg[b]] - load_b[b] for b in books}
+    _cur_tot = {b: load_b[b] for b in books}
+    for u in units:
+        if u["cur"] in _cur_tot: _cur_tot[u["cur"]] += u["bear"]
+    for b in books: RK_ST[b] = (_cur_tot[b] > _tb[_bkg[b]] * (1 + P["bear_band"]), _cur_tot[b] > _tb[_bkg[b]])   # (above band top, above target)
     # pins: a book keeps at least the retained floor. Families that belong to the book's own cell are kept first; any shortfall is met
     # by pinning the least-mismatched families sitting outside the cell (flagged "mismatch kept" in the output).
     al = {b: 0 for b in books}; mis = {b: [] for b in books}
@@ -134,7 +160,7 @@ def _run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None, pin_need
         need = req[b] - fixed_cnt[b] - al[b]
         if need > 0 and fl_by.get(b):
             for u in _choose(fl_by[b], min(need, len(fl_by[b])), 0):
-                _pin.add(u["hid"]); _fix(u["hid"], b, b, "Retained (no usable geography on the account; kept to meet the retained floor)", u["acc"], u["bear"], u["cust"]); cls[u["hid"]] = "No usable geography"
+                _pin.add(u["hid"]); _fix(u["hid"], b, b, ("Retained (no usable vertical on the family; kept to meet the retained floor)" if u.get("nv") else "Retained (no usable geography on the account; kept to meet the retained floor)"), u["acc"], u["bear"], u["cust"]); cls[u["hid"]] = ("No usable vertical" if u.get("nv") else "No usable geography")
     floaters = [f for f in floaters if f["hid"] not in _pin]
     units = [u for u in units if u["hid"] not in _pin]
 
@@ -156,9 +182,11 @@ def _run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None, pin_need
             cls[u["hid"]] = "Mega family (held aside; flagged for audit)"; mega_here.append(dest); MEGA.add(dest)
         bl = [b for b in allbl if b not in mega_here]
         n = len(bl)
-        TB = (sum(load_b[b] for b in bl) + sum(u["bear"] for u in mv)) / n
-        TA = (sum(load_a[b] for b in bl) + sum(u["acc"] for u in mv)) / n
-        TF = (sum(load_f[b] for b in bl) + sum(u["cust"] for u in mv)) / n
+        _tb_books = allbl if P.get("mega_in_targets", True) else bl   # Nov 11 (Adam): a mega family and its book count in the cell's targets; they are still not a trade partner
+        _tn = len(_tb_books)
+        TB = (sum(load_b[b] for b in _tb_books) + sum(u["bear"] for u in mv)) / _tn
+        TA = (sum(load_a[b] for b in _tb_books) + sum(u["acc"] for u in mv)) / _tn
+        TF = (sum(load_f[b] for b in _tb_books) + sum(u["cust"] for u in mv)) / _tn
         lo_b, hi_b = TB * (1 - P["bear_band"]), TB * (1 + P["bear_band"]); lo_f, hi_f = TF * (1 - ep["fam_band"]), TF * (1 + ep["fam_band"])
         sb = {b: load_b[b] for b in bl}; sf = {b: load_f[b] for b in bl}; sa = {b: load_a[b] for b in bl}
         mem = {b: [] for b in bl}; ret = {b: fixed_cnt[b] for b in bl}
@@ -168,7 +196,13 @@ def _run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None, pin_need
             if (not u["inc"]) and u["cur"] in mem: bycur.setdefault(u["cur"], []).append(u)
             else: pool.append(u)
         for b, us in bycur.items():
-            k = min(len(us), max(0, req[b] - fixed_cnt[b])); kept = _choose(us, k, head[b] / max(k, 1)); ids = {id(u) for u in kept}
+            k = min(len(us), max(0, req[b] - fixed_cnt[b])); sb0 = sb[b] + sum(u["bear"] for u in us); us2 = list(us)
+            if ep.get("release_over_band") and sb0 > hi_b:   # release first (as Fullcast does): the largest unlocked families of an over-band book leave the stay candidates until the excess is covered, keeping at least k candidates
+                shed = sb0 - hi_b
+                for u in sorted(us, key=lambda x: -x["bear"]):
+                    if shed <= 1e-9 or len(us2) - 1 < k: break
+                    us2 = [x for x in us2 if x is not u]; shed -= u["bear"]
+            kept = _rank(us2, k, head[b] / max(k, 1), RK, sb0 > hi_b, sb0 > TB, RNG); ids = {id(u) for u in kept}
             for u in us:
                 if id(u) in ids: mem[b].append(u); sb[b] += u["bear"]; sf[b] += u["cust"]; sa[b] += u["acc"]; ret[b] += 1
                 else: pool.append(u)
@@ -293,13 +327,24 @@ def _run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None, pin_need
             k = klass(u, b)
             cls[u["hid"]] = {"home": "Home cell", "vertical": "Other vertical, same region", "neighbor": "Neighbor region, same vertical", "neighbor+vertical": "Neighbor region, other vertical", None: "Mismatch kept (retained floor)"}[k]
             load_b[b], load_a[b], load_f[b] = SB[b], SA[b], SF[b]
+    gal = {b: SGk.get(b, 0) for b in books}   # running geo-aligned account count per book
     for u in sorted(floaters, key=lambda x: (-x["bear"], -x["cust"])):   # no usable geography or cell: to the book furthest below target
         def gap(b):
             t = diag.get(KEY(b), {}); TB, TF = t.get("target_bear", 0), t.get("target_customer_families", 0)
             return wb * ((TB - load_b[b]) / TB if TB else 0) + wf * ((TF - load_f[b]) / TF if TF else 0)
-        b = max((x for x in books if KEY(x) in diag), key=gap)
-        load_b[b] += u["bear"]; load_a[b] += u["acc"]; load_f[b] += u["cust"]
-        placed[u["hid"]] = (b, "Placed to fill the largest gap (no usable geography on the account)"); cls[u["hid"]] = "No usable geography"
+        ok_ = [x for x in books if KEY(x) in diag]
+        if u.get("nv") and u.get("geo"):   # no usable vertical but a known geography: geo alignment first, then contiguous regions
+            _r = {u["geo"]} | adj.get(u["geo"], set()); _all = [x for x in ok_ if parts(KEY(x))[1] in _r]
+            if _all:
+                _own = [x for x in _all if parts(KEY(x))[1] == u["geo"]]
+                _bel = [x for x in _own if gg is not None and gal[x] < gg * load_a[x] - 1e-9]   # own-region books still below the geo alignment goal come first
+                if _bel: ok_ = _bel
+                else:   # own-region books are at goal: contiguous books are open, provided they stay at or above the goal after receiving the family
+                    _adj = [x for x in _all if x not in _own and (gg is None or gal[x] >= gg * (load_a[x] + u["acc"]) - 1e-9)]
+                    ok_ = _own + _adj if (_own + _adj) else _all
+        b = max(ok_, key=gap)
+        load_b[b] += u["bear"]; load_a[b] += u["acc"]; load_f[b] += u["cust"]; gal[b] += al_g(u["hid"], b)
+        placed[u["hid"]] = (b, "Placed to fill the largest gap (no usable vertical on the family)" if u.get("nv") else "Placed to fill the largest gap (no usable geography on the account)"); cls[u["hid"]] = ("No usable vertical" if u.get("nv") else "No usable geography")
     pl = pd.DataFrame([dict(hierarchy_id=k, current_book=meta[k][0], proposed_book=v[0], outcome=v[1], accounts=meta[k][1], hierarchy_bear=meta[k][2], customer=meta[k][4],
                             balance_group=meta[k][3], placement_class=cls.get(k, "")) for k, v in placed.items()])
     fin_v = {b: 0 for b in books}; fin_g = {b: 0 for b in books}
@@ -327,6 +372,8 @@ def _run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None, pin_need
                          proposed_customer_families=fam_in, target_customer_families=TF, customer_families_band_low=flo, customer_families_band_high=fhi,
                          customer_families_in_band=bool(flo <= fam_in <= fhi) if TF == TF else False,
                          customer_families_vs_target=(fam_in / TF - 1 if TF else float("nan")),
+                         leftout_hierarchies=int(s.placement_class.isin(["No usable vertical", "No usable geography"]).sum()), leftout_accounts=int(s.accounts[s.placement_class.isin(["No usable vertical", "No usable geography"])].sum()),
+                         leftout_bear=float(s.hierarchy_bear[s.placement_class.isin(["No usable vertical", "No usable geography"])].sum()), leftout_customer_families=int(s.customer[s.placement_class.isin(["No usable vertical", "No usable geography"])].sum()),
                          hard_locked=nhard, stays=stay_cur, moved_in=int(len(s) - stay_cur), moved_out=int(left),
                          retained_pct=(stay_cur / n_cur if n_cur else float("nan")), retained_required=req[b],
                          retained_ok=bool(n_cur == 0 or stay_cur >= req[b]),

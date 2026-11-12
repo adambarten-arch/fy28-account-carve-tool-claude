@@ -7,7 +7,15 @@ e = pd.read_csv(f'{run}/engine_account_placement.csv', dtype=str, keep_default_n
 d = pd.read_csv(dbx, header=1, dtype=str, keep_default_na=False)
 d.columns = [c.strip() for c in d.columns]
 d = d.rename(columns={'Account: ID':'account_id'}).drop_duplicates('account_id')
-m = a.merge(e, on='account_id', how='left').merge(d, on='account_id', how='left', suffixes=('','_d'))
+import acct_export_common as _ax
+if _ax.uses_account_tests(run):
+    _dfull = pd.read_csv(dbx, header=1, dtype=str, keep_default_na=False); _dfull.columns = [c.strip() for c in _dfull.columns]
+    m = _ax.build(run, a, _dfull).merge(d, on='account_id', how='left', suffixes=('','_d'))
+    for _c in ('AI Model Industry Archetype','FY27 Global Geography Segment','Book: Vert&Geo','Account: Vert&Geo','FP Owner'):
+        if _c not in m: m[_c] = ''
+    m['hierarchy_outcome'] = m.get('hierarchy_outcome', '')
+else:
+    m = a.merge(e, on='account_id', how='left').merge(d, on='account_id', how='left', suffixes=('','_d'))
 H = ['Identification Number','Account Name','ASA_Customer_Status','Book_Soft_Lock','Carving_Account_Book_Segment','currentNode','Account_Owner_First_Purchase_Owner','Books_Name','ASA_BEAR','Billing State','FY28 Bear Hierarchy Agg','ASA_Customer_Status_Hierarchy','ASA_Vert_Geo_Book','ASA_Vert_Geo_Account\n Align sub-vert to Parent','AI_Model_Industry_Archetype\nAlign sub-vert to Parent','AI_Model Primary Industry','Account Geo','proposedChange','proposed_add','proposed_delete','modified','namedType','Fullcast Ultimate Parent Id','Parent Id','Derived Metrics >>','Disruption?','current node book vert','current node book geo','current node book vert/geo','Vert Aligned ','Geo Aligned ','Geo/vert aligned','Book Owner ID']
 ts = pd.Timestamp.now(tz='UTC').strftime('%Y-%m-%dT%H:%M:%S.000Z')
 rows = []

@@ -101,5 +101,18 @@
   "Hard Lock: COR_US_PVT",
   "Hard Lock: MM_MX_PVT",
   "Hard Lock: ENT_MX"
- ]
+ ],
+ "priorities": {
+  "cross_region": true,
+  "adjacency": {
+   "East": [
+    "West"
+   ],
+   "West": [
+    "East"
+   ]
+  },
+  "geo_align_goal": null,
+  "_geo_note": "Nov 11: geo_align_goal is blank by default (intake leaves it blank); when blank the engine assumes 0.75 for this segment. Geo alignment is checked first; contiguous regions (adjacency) open only while the book stays at or above the goal."
+ }
 }
