@@ -11,7 +11,7 @@ ap = argparse.ArgumentParser(description="FY28 carve: soft-lock build. One engin
 ap.add_argument("dbx"); ap.add_argument("out")
 ap.add_argument("--segment", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "segments", "mm_ca.json"),
                 help="segment settings file (segments/<segment>.json)")
-ap.add_argument("--set", nargs="*", default=[], metavar="key=value",
+ap.add_argument("--set", nargs="*", action="extend", default=[], metavar="key=value",   # Nov 12: extend, so repeated --set flags accumulate (with plain nargs="*" the last --set silently replaced the earlier ones)
                 help="per-iteration overrides of any parameter, e.g. disruption_cap=0.35 bear_band=0.04")
 ap.add_argument("--base", default=None, help="optional baseline book_summary.csv for the comparison check")
 ap.add_argument("--iteration", default="", help="free-text label stored in run_meta.json")

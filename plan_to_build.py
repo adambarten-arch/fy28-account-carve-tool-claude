@@ -46,6 +46,7 @@ def pre(plan_path, defaults_meta=None):
             if not os.path.exists(dbx): continue
             nm = letter_to_name(dbx, v); cols = (seg.get("hard_lock_rules") or {}).get("columns", [])
             if nm is None or nm not in cols: prob.append(f"hard-lock column {v} in the DBX is '{nm}', but the settings file lists {cols}")
+        elif k in ("fullcast_node", "fullcast_plan", "hard_lock_columns"): continue   # Nov 12: Fullcast-side labels recorded on the intake (the hard-lock column is checked above by its letter); they change no build setting
         elif k in P: sets.append(f"{k}={v}"); exp["params"][k] = type(P[k])(v) if not isinstance(P[k], bool) else onoff(v)
         else: prob.append(f"override '{k}' is neither a known parameter nor handled (not applied)")
     if defaults_meta and os.path.exists(defaults_meta):   # the intake's defaults came from defaults_from: the settings file must still match them, except for overrides
@@ -65,6 +66,9 @@ def post(run_dir, exp_path):
     for where in ("params", "engine_params"):
         for k, v in exp.get(where, {}).items():
             used = (m.get(where) or {}).get(k, "(not recorded)"); rows.append(dict(setting=k, saved_in_plan=v, used_by_run=used, ok=(not isinstance(used, str) or used != "(not recorded)") and same(v, used)))
+    _fam = (exp.get("engine_params", {}).get("align_basis") == "families")   # Nov 12: goals of the unselected basis are ignored by the engine, so a blank saved value there is not a mismatch
+    for r in rows:
+        if not r["ok"] and r["setting"] in (("geo_align_goal", "vert_align_goal") if _fam else ("geo_align_goal_fam", "vert_align_goal_fam")): r["ok"] = True; r["note"] = "not used: the other alignment basis is selected"
     ok = all(r["ok"] for r in rows); json.dump(dict(result="match" if ok else "MISMATCH", rows=rows), open(os.path.join(run_dir, "settings_check.json"), "w"), indent=1)
     for r in rows:
         if not r["ok"]: print("MISMATCH:", r)
@@ -87,5 +91,20 @@ if __name__ == "__main__":
     if sys.argv[1] == "pre":
         dm = sys.argv[sys.argv.index("--defaults-from-meta") + 1] if "--defaults-from-meta" in sys.argv else None
         out = pre(sys.argv[2], dm); print(json.dumps(out, indent=1)); sys.exit(1 if out["problems"] else 0)
+    if sys.argv[1] == "run":   # Nov 12: plan -> build -> settings check -> check rows, in one command; exits non-zero (and prints MISMATCH) if the run did not use the saved plan. usage: run <plan_form.json> <dbx csv path> [--defaults-from-meta <run_meta.json>]
+        import subprocess
+        dm = sys.argv[sys.argv.index("--defaults-from-meta") + 1] if "--defaults-from-meta" in sys.argv else None
+        pf = sys.argv[2]; dbx_path = sys.argv[3]; out = pre(pf, dm)
+        if out["problems"]: print("PLAN PROBLEMS:", *out["problems"], sep="\n  "); sys.exit(1)
+        seg, it = out["segment"], out["iteration"]; run_dir = os.path.join(HERE, "runs", seg, it)
+        if os.path.exists(os.path.join(run_dir, "run_meta.json")): print("run folder already built:", run_dir, "- pick a new iteration or move it aside"); sys.exit(1)
+        exp_path = os.path.join(HERE, "runs", seg, it + "_expected.json"); json.dump(out["expected"], open(exp_path, "w"), indent=1)
+        cmd = [sys.executable, os.path.join(HERE, "build_carve.py"), dbx_path, run_dir, "--segment", os.path.join(HERE, "segments", seg + ".json"), "--method", "engine", "--iteration", it, "--set"] + out["set_args"]
+        print("BUILD:", " ".join(cmd[2:])); log = open(os.path.join(HERE, "runs", seg, it + ".log"), "w")
+        rc = subprocess.call(cmd, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+        if rc: print("build failed (rc %d); see runs/%s/%s.log" % (rc, seg, it)); sys.exit(rc)
+        rc = post(run_dir, exp_path)
+        if rc: print("STOP: the run did not use the saved plan. Do not register or publish it."); sys.exit(rc)
+        json.dump(rows(run_dir, seg + "/" + it), open(os.path.join(HERE, "runs", seg, it + "_rows.json"), "w"), indent=1); print("OK: run built, all saved settings used; check rows written to runs/%s/%s_rows.json" % (seg, it)); sys.exit(0)
     if sys.argv[1] == "rows": print(json.dumps(rows(sys.argv[2], sys.argv[3]), indent=1)); sys.exit(0)
     sys.exit(post(sys.argv[2], sys.argv[3]))
