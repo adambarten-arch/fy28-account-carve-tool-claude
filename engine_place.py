@@ -85,15 +85,21 @@ def _run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None, pin_need
     def _bp(b):
         if b not in _pc: _pc[b] = parts(KEY(b))
         return _pc[b]
-    def _av(hid, b):   # accounts of the family in the book's vertical (raw account count; used for reporting)
+    av_of = {k: dict(v) for k, v in (globals().get("AVERT") or {}).items()} if VERT else {}   # Nov 12: accounts basis uses each account's OWN vertical (per-account counts per family, like geography)
+    if VERT:
+        for _hid, _v0, _n0 in h[["hierarchy_id", "vertical", "accounts"]].itertuples(index=False): av_of.setdefault(_hid, {_v0: int(_n0)})   # fallback: whole family on its parent's vertical when per-account data is missing
+        if inc is not None and len(inc):
+            for _uid, _s in inc.groupby("Account: Ult Parent ID"): av_of[_uid] = (_s["own_vert"] if "own_vert" in _s else _s["vertical"]).value_counts().to_dict()
+    def _avp(hid, b):   # family basis: the family's vertical is its ultimate parent's; returns the family's account count when that matches the book (count > 0 means aligned)
         v = vert_of.get(hid, "")
         return meta[hid][1] if (v and v == _bp(b)[0]) else 0
+    def _av(hid, b): return int(av_of.get(hid, {}).get(_bp(b)[0], 0))   # accounts basis: accounts of the family whose OWN vertical equals the book's (used for reporting and the account-basis goal)
     def _ag(hid, b): return int(geo_of.get(hid, {}).get(_bp(b)[1], 0))
     pgeo_of = dict(zip(h.hierarchy_id, h.acct_geo))   # Nov 12: aggregated-family geo = the ultimate parent's own geography (like vertical)
     if inc is not None and len(inc):
         for _uid, _s in inc.groupby("Account: Ult Parent ID"): pgeo_of.setdefault(_uid, _s.region.value_counts().index[0])
     def _agf(hid, b): return 1 if pgeo_of.get(hid, "") == _bp(b)[1] else 0   # family counts once when its ultimate parent sits in the book's region
-    def al_v(hid, b): r = _av(hid, b); return (1 if r > 0 else 0) if FAM else r   # basis-aware: a family counts once on the aggregated-family basis
+    def al_v(hid, b): return (1 if _avp(hid, b) > 0 else 0) if FAM else _av(hid, b)   # basis-aware: a family counts once on the aggregated-family basis
     def al_g(hid, b): return _agf(hid, b) if FAM else _ag(hid, b)
     UW = (lambda u: 1) if FAM else (lambda u: u["acc"])   # weight of a unit in the goal denominator
     fav = {b: 0 for b in books}; fag = {b: 0 for b in books}; held = set()
@@ -363,7 +369,7 @@ def _run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None, pin_need
     for hid_, (b_, _o) in placed.items():
         if b_ in fin_v:
             fin_v[b_] += _av(hid_, b_); fin_g[b_] += _ag(hid_, b_)
-            _vf, _gf = (1 if _av(hid_, b_) > 0 else 0), _agf(hid_, b_)   # aggregated family: the family counts once, on its ultimate parent's vertical and geography
+            _vf, _gf = (1 if _avp(hid_, b_) > 0 else 0), _agf(hid_, b_)   # aggregated family: the family counts once, on its ultimate parent's vertical and geography
             fin_vf[b_] += _vf; fin_gf[b_] += _gf; fin_bf[b_] += (_vf and _gf)
     summ = []
     for b in books:

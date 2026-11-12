@@ -245,6 +245,7 @@ if P["include_incoming_in_target"]:
     if VERT:
         _pv = df[df["child/parent"] == "Parent"].drop_duplicates("Account: Ult Parent ID").set_index("Account: Ult Parent ID")[VERT["source_column"]].str.strip()
         x["vertical"] = x["Account: Ult Parent ID"].map(_pv).fillna("")
+        x["own_vert"] = x[VERT["source_column"]].str.strip()   # Nov 12: the incoming account's own vertical (accounts basis)
         x = x[x.vertical.isin(VERT["values"])]
         x["cell"] = x.vertical + "|" + x.region
     x["qc"] = (x["billing_state"].str.strip().str.lower() == "quebec") & P["quebec_exception"]
@@ -668,6 +669,10 @@ if _a.method == "engine":   # Nov 3 fork: engine placement, no Fullcast step. Ad
     _AG = {}
     _agsrc = df[df["_pass"] & df["_unit"].isin(set(h.hierarchy_id))].drop_duplicates("Account: ID").drop(columns=["uid"], errors="ignore").rename(columns={"_unit": "uid"}) if ACCT else m
     for (_u_, _g_), _n_ in _agsrc.groupby(["uid", "FY27 Global Geography Segment"]).size().items(): _AG.setdefault(_u_, {})[_g_] = int(_n_)   # per-account geography counts, for the alignment goals
+    _AV = {}
+    if VERT:   # Nov 12: per-account OWN vertical counts per family (accounts basis)
+        for (_u_, _v_), _n_ in _agsrc.assign(_ov=_agsrc[VERT["source_column"]].str.strip()).groupby(["uid", "_ov"]).size().items(): _AV.setdefault(_u_, {})[_v_] = int(_n_)
+    engine_place.AVERT = _AV
     _pl, _es, _diag, _ep = engine_place.run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, {**(SEG.get("engine_method") or {}), **(SEG.get("priorities") or {}), **_EP_OVR}, _AG)
     _pl.to_csv(f"{OUT}/engine_placement.csv", index=False); _es.to_csv(f"{OUT}/engine_book_summary.csv", index=False)
     if ACCT:
