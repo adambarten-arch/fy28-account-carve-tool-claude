@@ -48,11 +48,15 @@ def pre(plan_path, defaults_meta=None):
             if nm is None or nm not in cols: prob.append(f"hard-lock column {v} in the DBX is '{nm}', but the settings file lists {cols}")
         elif k in ("fullcast_node", "fullcast_plan", "hard_lock_columns"): continue   # Nov 12: Fullcast-side labels recorded on the intake (the hard-lock column is checked above by its letter); they change no build setting
         elif k in P: sets.append(f"{k}={v}"); exp["params"][k] = type(P[k])(v) if not isinstance(P[k], bool) else onoff(v)
+        elif k.endswith("_pct") and k[:-4] in P and isinstance(P[k[:-4]], float):   # Nov 13: the intake saves these as percent 0 to 100 (retained_target_pct, disruption_cap_pct, bear_band_pct); the engine takes a fraction
+            fv = pct(v)
+            if fv is None: prob.append(f"override '{k}' is blank")
+            else: sets.append(f"{k[:-4]}={fv}"); exp["params"][k[:-4]] = fv
         else: prob.append(f"override '{k}' is neither a known parameter nor handled (not applied)")
     if defaults_meta and os.path.exists(defaults_meta):   # the intake's defaults came from defaults_from: the settings file must still match them, except for overrides
         dm = json.load(open(defaults_meta))["params"]
         for k, v in dm.items():
-            if k.startswith("_") or k in ("ranking", "segment_name") or k in ov: continue
+            if k.startswith("_") or k in ("ranking", "segment_name") or k in ov or (k + "_pct") in ov: continue
             if k in P and P[k] != v: prob.append(f"settings file {plan['segment']}.json has {k}={P[k]!r} but the defaults run ({plan.get('defaults_from')}) used {v!r}")
     for lbl, f in (("DBX", dbx), ("Book Index", bi)):
         if not os.path.exists(f): prob.append(f"{lbl} file not found: {os.path.basename(f)}")
