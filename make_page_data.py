@@ -117,6 +117,18 @@ if audit:
     for x in ar:
         x["bear_vs_target"] = None if not x["target"] else x["bear_fullcast"] / x["target"] - 1
     dump("audit_books", ar)
+    # Nov 14: Carve-Fullcast Proposal Review rows, built here with the audit so the tab fills for every audited run. Everything comes from this run's own folder
+    # (its book_summary.csv, its fullcast_audit.json, and the DBX and Book Index recorded in its run_meta), never from another run. Shared dataset fc_review_rows, merged by run_key on upload.
+    _in = (_pm.get("inputs") or {}) if isinstance(_pm, dict) else {}
+    _fcr = []
+    for name, (nid, acc, bear, metric) in A["nodes"].items():
+        if name not in bi.index: continue   # a Fullcast node with no book in this run's Book Index is not a book of the run
+        r = bi.loc[name]
+        _fcr.append({"run_key": rk, "book": name, "geo": r["region"], "vertical": (r["book_vertical"] if "book_vertical" in bi.columns and isinstance(r["book_vertical"], str) else ""),
+                     "balance_group": (r["cell"] if "cell" in bi.columns and isinstance(r["cell"], str) and r["cell"] else r["region"]),
+                     "fc_bear": bear, "fc_accounts": acc, "audited": A["audited"], "data_state": A["data_state"], "plan": A.get("plan", "FY28 Master Carve"),
+                     "dbx_file": _in.get("dbx_file"), "book_index_source": _pm.get("book_index_source") if isinstance(_pm, dict) else None, "rk_id": f"{rk}|{name}"})
+    dump("fc_review_rows", _fcr)
 _fa = f"{run}/fullcast_accounts.json"
 if audit and os.path.exists(_fa):
     FA = json.load(open(_fa)); LK = pd.read_csv(f"{run}/fullcast_lock_upload.csv", keep_default_na=False)
