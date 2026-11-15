@@ -27,6 +27,8 @@ if OUT == "auto":  # new layout: runs/<segment>/<iteration>/ (older runs stay wh
 # ---------------- parameters: segment settings file + per-iteration overrides ----------------
 SEG = json.load(open(_a.segment))
 P = dict(SEG["params"])
+P.setdefault("customer_rule", "any_account")   # Nov 14 (Adam): "any account" is the default customer rule for every segment
+if P["customer_rule"] not in ("any_account", "aggregated"): sys.exit("customer_rule must be any_account or aggregated, got %r" % (P["customer_rule"],))
 P.setdefault("account_tests", True)   # Nov 11: ON by default for every new run: each account is judged on its own FY28 segment and billing country test. --set account_tests=false reproduces the legacy whole-family basis (older runs)
 P.setdefault("mega_in_targets", True)   # Nov 11 (Adam): a mega family and its book count in the cell targets; --set mega_in_targets=false reproduces the earlier basis
 if "disruption_cap" in P: P["retained_target"] = round(1 - P["disruption_cap"], 10)   # Nov 4: one rule; retention = 1 - disruption cap
@@ -133,7 +135,7 @@ h = pd.DataFrame({
     "bear": par["bear_hier"].values,
     "acv_parent": par["acv"].values,
     "acv_hier": par["acv_hier_all"].values,
-    "customer": (par["uid"].map(_any_cust).fillna(False).values if P["customer_rule"] == "any_account" else ((par["acv_hier_all"].values if P["customer_rule"] == "aggregated" else par["acv"].values) > P["cust_threshold"])),
+    "customer": (par["uid"].map(_any_cust).fillna(False).values if P["customer_rule"] == "any_account" else (par["acv_hier_all"].values > P["cust_threshold"])),
     "acct_geo": par["FY27 Global Geography Segment"].values,
     "billing_state": par["billing_state"].values,
     "fy28_segment": par["Carving Account Book Segment (Account Id)"].values,
@@ -283,7 +285,7 @@ reg_target = (reg_bear / reg_books).to_dict()
 reg_target_alt = (reg_bear / (reg_books_existing if P["include_new_books_in_target"] else reg_books_all)).to_dict()
 # customers target per region, same approach
 reg_cust = inscope[inscope.cust_bal].groupby(_G).size()
-if len(inc): reg_cust = reg_cust.add((inc[inc.cust_any] if P["customer_rule"] == "any_account" else inc[(inc.acv_hier_all if P["customer_rule"] == "aggregated" else inc.acv) > P["cust_threshold"]]).groupby(_G).size(), fill_value=0)
+if len(inc): reg_cust = reg_cust.add((inc[inc.cust_any] if P["customer_rule"] == "any_account" else inc[inc.acv_hier_all > P["cust_threshold"]]).groupby(_G).size(), fill_value=0)
 reg_cust_target = (reg_cust / reg_books).to_dict()
 
 # ---------------- step 6 (outlier 5): release marking for over-band books ----------------
@@ -566,7 +568,7 @@ if NEWLOCK:
     acc_out["account_lock_reason"] = acc["lock_text"].values
     acc_out["family_lock_reason"] = acc["family_lock_reason"].values
     acc_out["lock_honored"] = acc["lock_honored"].values
-acc_out["customer"] = np.where(acc_out.hierarchy_id.map(_cust_h).fillna(False) if P["customer_rule"] in ("aggregated", "any_account") else acc_out.active_acv_usd > P["cust_threshold"], "Customer", "Prospect")
+acc_out["customer"] = np.where(acc_out.hierarchy_id.map(_cust_h).fillna(False), "Customer", "Prospect")
 
 # ---------------- hierarchy trace ----------------
 tr = h.copy()

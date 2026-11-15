@@ -128,6 +128,12 @@ if audit:
                      "balance_group": (r["cell"] if "cell" in bi.columns and isinstance(r["cell"], str) and r["cell"] else r["region"]),
                      "fc_bear": bear, "fc_accounts": acc, "audited": A["audited"], "data_state": A["data_state"], "plan": A.get("plan", "FY28 Master Carve"),
                      "dbx_file": _in.get("dbx_file"), "book_index_source": _pm.get("book_index_source") if isinstance(_pm, dict) else None, "rk_id": f"{rk}|{name}"})
+    try:   # Nov 14: account-level Fullcast figures (customer, alignment, ultimate-parent disruption, locked families) from the audit-time snapshot; same field names as the Carve-Vibe book rows
+        import make_fc_proposal_rows as _mf
+        _o, _m = _mf.build(run, A["nodes"])
+        if _o:
+            for x in _fcr: x.update(_o.get(x["book"], {})); x.update(_m)
+    except Exception as _e: print("fc proposal rows skipped:", _e)
     dump("fc_review_rows", _fcr)
 _fa = f"{run}/fullcast_accounts.json"
 if audit and os.path.exists(_fa):
