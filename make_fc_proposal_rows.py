@@ -3,7 +3,7 @@ Proposal View tabs reuse the Vibe layout). Built from the run's own audit-time s
 engine_account_placement.csv, engine_placement.csv, engine_book_summary.csv, account_makeup.csv and fullcast_lock_upload.csv.
 Rules (Adam, Nov 14): a family sits in the book Fullcast holds its ultimate parent in (a split family counts once, there);
 disruption is ultimate-parent level: an FY27 family is disrupted when its parent's book in Fullcast is not its FY27 book; % is by family;
-locked = families with a lock row (hard or soft) for a book that sit in that book in Fullcast; hard-locked families count as retained.
+locked = families with a lock row (hard or soft) for a book that sit in that book in Fullcast; shown as two columns, Hard locked (a Hard row) and Soft locked (the rest); hard-locked families count as retained.
 returns {book: {...}} and a run-level dict."""
 import json, os
 import pandas as pd, numpy as np
@@ -26,8 +26,10 @@ def build(run, nodes):
     ap["fc_book"] = ap.account_id.map(fc)
     fam_fc = {h: fc.get(h) for h in pl.hierarchy_id}                                    # family -> the book Fullcast holds its ultimate parent in
     pl["fc_book"] = pl.hierarchy_id.map(fam_fc)
-    lock_fam = {}                                                                         # (book, parent) with a lock row
-    for r in LK.itertuples(): lock_fam.setdefault(r.book_node, set()).add(str(r.ultimate_parent_id))
+    lock_fam = {}; hard_fam = {}                                                          # (book, parent) with a lock row; and those with a Hard row (Nov 14: hard and soft shown apart)
+    for r in LK.itertuples():
+        lock_fam.setdefault(r.book_node, set()).add(str(r.ultimate_parent_id))
+        if r.lock_type == "Hard": hard_fam.setdefault(r.book_node, set()).add(str(r.ultimate_parent_id))
     cap = bsum.set_index("book").disruption_cap.to_dict(); bg = bsum.set_index("book").balance_group.to_dict()
     out = {}
     for bk in nodes:
@@ -37,11 +39,12 @@ def build(run, nodes):
         fv = (fb.str.split("|").str[0] == bv); fg = (fb.str.split("|").str[-1] == br)
         f27 = pl[pl.current_book == bk]; dis = int((f27.fc_book != bk).sum())
         lk = lock_fam.get(bk, set()); locked = int(sum(1 for h in fams.hierarchy_id if str(h) in lk))
+        hk = hard_fam.get(bk, set()); hard_n = int(sum(1 for h in fams.hierarchy_id if str(h) in hk))
         out[bk] = dict(proposed_hierarchies=int(len(fams)), cust_accounts=int(len(cu)), cust_bear=round(float(cu.account_bear.sum()), 2), unmatched_accounts=int(sum(1 for v in fc.values() if v == bk) - len(g)),
                        vert_align=round(float((known.cell_v == bv).sum() / n), 4), geo_align=round(float((known.cell_r == br).sum() / n), 4),
                        geo_vert_align=round(float(((known.cell_v == bv) & (known.cell_r == br)).sum() / n), 4),
                        vertical_aligned_fam_pct=round(float(fv.sum() / nf_), 4), geo_aligned_fam_pct=round(float(fg.sum() / nf_), 4), geo_vert_aligned_fam_pct=round(float((fv & fg).sum() / nf_), 4),
-                       fy27_hierarchies=int(len(f27)), moved_out=dis, left_segment=int((f27.fc_book.isna() & (f27.fc_book != bk)).sum()), locked_hierarchies=locked, disruption_pct=(round(dis / len(f27), 4) if len(f27) else None),
+                       fy27_hierarchies=int(len(f27)), moved_out=dis, left_segment=int((f27.fc_book.isna() & (f27.fc_book != bk)).sum()), locked_hierarchies=locked, hard_locked_hierarchies=hard_n, soft_locked_hierarchies=locked - hard_n, disruption_pct=(round(dis / len(f27), 4) if len(f27) else None),
                        disruption_cap=float(cap.get(bk, 0.5)), engine_balance_group=bg.get(bk))
     meta = dict(fc_unassigned=unassigned, fc_accounts_total=len(fc), fc_not_in_engine=int(len(set(fc) - set(ap.account_id))))
     return out, meta

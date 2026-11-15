@@ -61,6 +61,8 @@ cols += [c for c in ("vertical_aligned_fam_pct", "geo_aligned_fam_pct", "geo_ver
 books = [{c: clean(r[c]) for c in cols} for r in b.to_dict("records")]
 _left = pl[pl.outcome.astype(str).str.startswith("Leaves segment")].groupby("current_book").size().to_dict()   # Nov 14: families forced out of the segment (part of Disrupted); shown as "Left segment"
 for _bk in books: _bk["left_segment"] = int(_left.get(_bk["book"], 0))
+_ret = pl[pl.outcome.astype(str).str.startswith("Retained") & (pl.proposed_book == pl.current_book)].groupby("current_book").size().to_dict()   # Nov 14: "Retained (ranked)" = families kept in their FY27 book by the ranking to hold the retained floor (not hard-locked)
+for _bk in books: _bk["retained_ranked"] = int(_ret.get(_bk["book"], 0))
 # Proposal Review tile (Nov 4): per-book account-level figures for the sheet view (customer accounts and BEAR, FY27 current / disrupted / locked
 # accounts, geo and vertical alignment). Account counts come from engine_account_placement.csv; customer flag from account_makeup.csv;
 # a family's own cell (vertical|region) from engine_placement.csv. The page works out the three "% from average" bases itself.
