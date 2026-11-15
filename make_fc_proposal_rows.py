@@ -41,7 +41,7 @@ def build(run, nodes):
                        vert_align=round(float((known.cell_v == bv).sum() / n), 4), geo_align=round(float((known.cell_r == br).sum() / n), 4),
                        geo_vert_align=round(float(((known.cell_v == bv) & (known.cell_r == br)).sum() / n), 4),
                        vertical_aligned_fam_pct=round(float(fv.sum() / nf_), 4), geo_aligned_fam_pct=round(float(fg.sum() / nf_), 4), geo_vert_aligned_fam_pct=round(float((fv & fg).sum() / nf_), 4),
-                       fy27_hierarchies=int(len(f27)), moved_out=dis, locked_hierarchies=locked, disruption_pct=(round(dis / len(f27), 4) if len(f27) else None),
+                       fy27_hierarchies=int(len(f27)), moved_out=dis, left_segment=int((f27.fc_book.isna() & (f27.fc_book != bk)).sum()), locked_hierarchies=locked, disruption_pct=(round(dis / len(f27), 4) if len(f27) else None),
                        disruption_cap=float(cap.get(bk, 0.5)), engine_balance_group=bg.get(bk))
     meta = dict(fc_unassigned=unassigned, fc_accounts_total=len(fc), fc_not_in_engine=int(len(set(fc) - set(ap.account_id))))
     return out, meta

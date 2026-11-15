@@ -59,6 +59,8 @@ cols = ["book", "balance_group", "fy27_hierarchies", "proposed_hierarchies", "pr
         "proposed_accounts", "target_accounts", "leftout_hierarchies", "leftout_accounts", "leftout_bear", "leftout_customer_families"]
 cols += [c for c in ("vertical_aligned_fam_pct", "geo_aligned_fam_pct", "geo_vert_aligned_fam_pct") if c in b.columns]   # Nov 12: aggregated-family alignment pair (a family counts when any of its accounts matches; denominator = the book's hierarchies)
 books = [{c: clean(r[c]) for c in cols} for r in b.to_dict("records")]
+_left = pl[pl.outcome.astype(str).str.startswith("Leaves segment")].groupby("current_book").size().to_dict()   # Nov 14: families forced out of the segment (part of Disrupted); shown as "Left segment"
+for _bk in books: _bk["left_segment"] = int(_left.get(_bk["book"], 0))
 # Proposal Review tile (Nov 4): per-book account-level figures for the sheet view (customer accounts and BEAR, FY27 current / disrupted / locked
 # accounts, geo and vertical alignment). Account counts come from engine_account_placement.csv; customer flag from account_makeup.csv;
 # a family's own cell (vertical|region) from engine_placement.csv. The page works out the three "% from average" bases itself.
