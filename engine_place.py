@@ -12,7 +12,7 @@ import pandas as pd
 
 DEFAULTS = dict(w_bear=3.0, w_fam=1.0, fam_band=0.10, count_band=0.10, lam=0.02, max_iter=3000, swap_sample=40, pair_width=8,
                 cross_region=True, trade_vertical=True, trade_iter=600, adjacency={}, vert_align_goal=None, geo_align_goal=None, pin_repair=False,
-                ranking="smallest_over_band", release_over_band=False, rank_seed=7, align_basis="accounts", vert_align_goal_fam=None, geo_align_goal_fam=None)   # Nov 11: soft-lock ranking and over-band release settings. Vibe default = smallest_over_band (best score in the SEL US matrix, Nov 11); ranking="stratified" reproduces the earlier behaviour exactly
+                ranking="smallest_over_band", release_over_band=False, rank_seed=7, align_basis="families", vert_align_goal_fam=None, geo_align_goal_fam=None)   # Nov 11: soft-lock ranking and over-band release settings. Vibe default = smallest_over_band (best score in the SEL US matrix, Nov 11); ranking="stratified" reproduces the earlier behaviour exactly
 
 
 def _choose(us, k, avg):
@@ -53,7 +53,7 @@ def _run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None, pin_need
     ep["vert_align_goal"], ep["geo_align_goal"] = gv, gg
     ep["vert_align_goal_fam"] = _g(ep.get("vert_align_goal_fam")) if VERT else None; ep["geo_align_goal_fam"] = _g(ep.get("geo_align_goal_fam"))
     if ep["geo_align_goal_fam"] is None and ep.get("adjacency"): ep["geo_align_goal_fam"] = 0.75   # Nov 12: same rule as the total-accounts geography goal: blank = 75% assumed   # Nov 12: goals on the aggregated-family basis (separate fields on the intake; blank = off); used only for the goal-met check when the basis is families
-    ep["align_basis"] = "families" if str(ep.get("align_basis", "accounts")).lower().startswith("fam") else "accounts"
+    ep["align_basis"] = "families" if str(ep.get("align_basis", "families")).lower().startswith("fam") else "accounts"
     FAM = ep["align_basis"] == "families"
     if FAM: gv, gg = ep["vert_align_goal_fam"], ep["geo_align_goal_fam"]   # Nov 12: the chosen basis drives everything: on the aggregated-family basis the family goals gate trades and decide the goal check; the total-accounts goals are recorded but not used   # Nov 12: which pair the goal-met check and headline use: "accounts" = total accounts, "families" = aggregated family (a family counts when any of its accounts matches; denominator = the book's hierarchies). Trade gating stays on account counts.
     wb, wf = float(ep["w_bear"]), float(ep["w_fam"])

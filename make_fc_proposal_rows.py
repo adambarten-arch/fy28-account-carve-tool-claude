@@ -40,7 +40,10 @@ def build(run, nodes):
         f27 = pl[pl.current_book == bk]; dis = int((f27.fc_book != bk).sum())
         lk = lock_fam.get(bk, set()); locked = int(sum(1 for h in fams.hierarchy_id if str(h) in lk))
         hk = hard_fam.get(bk, set()); hard_n = int(sum(1 for h in fams.hierarchy_id if str(h) in hk))
-        out[bk] = dict(proposed_hierarchies=int(len(fams)), cust_accounts=int(len(cu)), cust_bear=round(float(cu.account_bear.sum()), 2), unmatched_accounts=int(sum(1 for v in fc.values() if v == bk) - len(g)),
+        # Nov 16 (tentative SOP Decisions 1 and 9, pairing 2): families counted in EVERY book that holds one of their accounts (the sheet's COUNTUNIQUE rule); family customer BEAR sits once, in the ultimate parent's book.
+        _fh = g.hierarchy_id.dropna().unique(); _fc_any = pl[pl.hierarchy_id.isin(_fh)]
+        _fam_cust_any = int((_fc_any.customer.astype(float) > 0).sum()); _cbf = round(float(fams[fams.customer.astype(float) > 0].hierarchy_bear.sum()), 2)
+        out[bk] = dict(fam_total_any=int(len(_fc_any)), fam_cust_any=_fam_cust_any, cust_bear_fam=_cbf, proposed_hierarchies=int(len(fams)), cust_accounts=int(len(cu)), cust_bear=round(float(cu.account_bear.sum()), 2), unmatched_accounts=int(sum(1 for v in fc.values() if v == bk) - len(g)),
                        vert_align=round(float((known.cell_v == bv).sum() / n), 4), geo_align=round(float((known.cell_r == br).sum() / n), 4),
                        geo_vert_align=round(float(((known.cell_v == bv) & (known.cell_r == br)).sum() / n), 4),
                        vertical_aligned_fam_pct=round(float(fv.sum() / nf_), 4), geo_aligned_fam_pct=round(float(fg.sum() / nf_), 4), geo_vert_aligned_fam_pct=round(float((fv & fg).sum() / nf_), 4),
