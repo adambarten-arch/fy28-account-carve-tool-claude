@@ -131,6 +131,6 @@
    ]
   },
   "geo_align_goal": null,
-  "_geo_note": "Nov 11: geo_align_goal is blank by default (intake leaves it blank); when blank the engine assumes 0.75 for this segment. Geo alignment is checked first; contiguous regions (adjacency) open only while the book stays at or above the goal."
+  "_geo_note": "Nov 17 (Owner): geo_align_goal is blank by default (intake leaves it blank); a blank goal is off and the engine assumes nothing. With a goal typed in, geo alignment is checked first and contiguous regions (adjacency) open only while the book stays at or above the goal. With no goal, neighbor regions open freely and BEAR decides."
  }
 }

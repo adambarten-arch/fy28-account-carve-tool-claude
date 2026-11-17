@@ -49,10 +49,10 @@ def _run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None, pin_need
         x = float(x); return x / 100.0 if x > 1 else x
     gv = _g(ep.get("vert_align_goal")) if VERT else None; gg = _g(ep.get("geo_align_goal"))
     ep["geo_align_assumed"] = False
-    if gg is None and ep.get("adjacency"): gg = 0.75; ep["geo_align_assumed"] = True   # Nov 11: blank geo goal = assume 75% (per segment) so geo alignment is checked first and contiguous regions open only at goal
+    # Nov 17 (Owner): a blank geography goal is off; no 75% is assumed. Neighbor regions then open freely and BEAR decides (as before Nov 11). geo_align_assumed stays False.
     ep["vert_align_goal"], ep["geo_align_goal"] = gv, gg
     ep["vert_align_goal_fam"] = _g(ep.get("vert_align_goal_fam")) if VERT else None; ep["geo_align_goal_fam"] = _g(ep.get("geo_align_goal_fam"))
-    if ep["geo_align_goal_fam"] is None and ep.get("adjacency"): ep["geo_align_goal_fam"] = 0.75   # Nov 12: same rule as the total-accounts geography goal: blank = 75% assumed   # Nov 12: goals on the aggregated-family basis (separate fields on the intake; blank = off); used only for the goal-met check when the basis is families
+    # Nov 17 (Owner): a blank family geography goal is off, same as the accounts goal.  # Nov 12: goals on the aggregated-family basis (separate fields on the intake; blank = off); used only for the goal-met check when the basis is families
     ep["align_basis"] = "families" if str(ep.get("align_basis", "families")).lower().startswith("fam") else "accounts"
     FAM = ep["align_basis"] == "families"
     if FAM: gv, gg = ep["vert_align_goal_fam"], ep["geo_align_goal_fam"]   # Nov 12: the chosen basis drives everything: on the aggregated-family basis the family goals gate trades and decide the goal check; the total-accounts goals are recorded but not used   # Nov 12: which pair the goal-met check and headline use: "accounts" = total accounts, "families" = aggregated family (a family counts when any of its accounts matches; denominator = the book's hierarchies). Trade gating stays on account counts.
