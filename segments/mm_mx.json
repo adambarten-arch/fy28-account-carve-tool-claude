@@ -195,7 +195,8 @@
     "136029da-7e0c-47a0-84d0-b4011b156bc2": "[ASA] BEAR sums the per-account BEAR field and reads 4 to 10 times too high for a book node; do not use."
    }
   },
-  "_note": "Path FY28 Master Carve > All Companies > NA > MX > MM. select_node holds the MM node (MM has no Select node). Node ids read Nov 3 with get_territories; always take node ids from the plan after a push. Book 2063 sits under Mexico City in Fullcast but the Book Index says West."
+  "_note": "Path FY28 Master Carve > All Companies > NA > MX > MM. select_node holds the MM node (MM has no Select node). Node ids read Nov 3 with get_territories; always take node ids from the plan after a push. Book 2063 sits under Mexico City in Fullcast but the Book Index says West.",
+  "path": "FY28 Master Carve > All Companies > NA > MX > MM"
  },
  "other_lock_columns": [
   "Hard Lock: MM_US_PVT",

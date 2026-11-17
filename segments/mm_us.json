@@ -2865,8 +2865,8 @@
   ]
  },
  "fullcast": {
-  "_note": "Two Fullcast plans are being tested for MM US. The Owner says which one an iteration uses; set 'active' to that option's key when the iteration is created and record it in the run register. Looked up Nov 3: both plans hold all 307 MM_PVT_NA_US books and every book sits under the group that matches its Book Index cell (the 3 changed books included).",
-  "active": null,
+  "_note": "Two Fullcast plans are being tested for MM US. The Owner says which one an iteration uses; set 'active' to that option's key when the iteration is created and record it in the run register. Looked up Nov 3: both plans hold all 307 MM_PVT_NA_US books and every book sits under the group that matches its Book Index cell (the 3 changed books included). Active option set to 'master' (FY28 Master Carve) as the default, confirmed by the Owner Nov 17.",
+  "active": "master",
   "options": {
    "geovert": {
     "plan_name": "FY28Test_GeoVert",
@@ -3206,7 +3206,7 @@
     "plan_name": "FY28 Master Carve",
     "plan_id": "c94f62db-c942-4dca-bcc9-5e18d06804cf",
     "path": "FY28 Master Carve > All Companies > NA > US > Private > MM",
-    "layout": "MM > '<Region>' (5 region nodes + Unassigned) > book",
+    "layout": "MM > '<Region> - <Vertical>' (15 cell nodes + Unassigned) > book (same layout as geovert; checked in Fullcast Nov 17)",
     "mm_node": "7f12b850-1fbd-4ced-9e85-a81e6ecd2e95",
     "group_nodes": {
      "Midwest": "b02c8443-5e28-40e0-8abf-4b1ee083665d",

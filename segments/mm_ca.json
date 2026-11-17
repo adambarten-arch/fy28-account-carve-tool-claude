@@ -94,7 +94,10 @@
    },
    "_mm_ca_note": "Run6 audit measured East books with an older Bear Hierarchy Aggregate metric (id prefix 22e68f32, no longer in the tenant metric list) and West/Quebec with FY28 Bear Hierarchy Agg. Use the metric above for any new MM CA audit and re-check East."
   },
-  "_note": "MM CA node ids are not stored here yet; the run6 audit file fullcast_audit_mm_ca_run6.json holds them."
+  "_note": "Plan and MM node confirmed in Fullcast Nov 17 (read-only). Book node ids are read live before the audit; the run6 audit file fullcast_audit_mm_ca_run6.json also holds them.",
+  "plan": "FY28 Master Carve c94f62db-c942-4dca-bcc9-5e18d06804cf",
+  "select_node": "aa98a05a-ccda-418b-8337-b52d50b7b3ca",
+  "path": "FY28 Master Carve > All Companies > NA > CA > MM"
  },
  "other_lock_columns": [
   "Hard Lock: MM_US_PVT",

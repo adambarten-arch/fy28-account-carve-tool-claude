@@ -29,3 +29,8 @@ It stops with MISMATCH if the run did not use the saved plan; never register or 
 - When all 10 builds are scored, the script merges them into `test_runs/ranking_matrix_rows.json` itself (replacing that segment's rows).
 - `plan_to_build.py run` starts the matrix on the same saved plan when the plan has the test on.
 - The last step is the dashboard: publish `test_runs/ranking_matrix_rows.json` to the dataset `ranking_matrix` (Claude does this; it cannot run from the Mac). Check: the segment's rows in the dataset show the plan's settings string (basis, goals) and a built_at after the run.
+
+## Dashboard page: master copy and Intake checks (Nov 17, Adam approved)
+- The page is published with the leading indentation stripped (saves about 10 KB). The READABLE MASTER is `page/index_formatted.html`: edit it, strip leading spaces (`re.sub(r'(?m)^[ ]+','',text)`), publish to doc `files/index.html`. Never edit the live copy by hand; before each publish confirm the stripped master equals the live page. Size limit: 262,144 bytes JSON-escaped, any trim or limit change needs Adam's approval first.
+- `build_intake_lists.py` rebuilds `../intake_lists.json` (DBX and Book Index files with times, Hard Lock header names and letters for the newest 4 DBX files, each segment's lock-column list and settings values). Run it and publish to dataset `intake_lists` before every new iteration; the Intake checks are only as fresh as its refreshed stamp.
+- Intake checks (warnings do not block Save; errors do): newer DBX or Book Index file in the folder; file differs from the previous run's; settings file differs from the previous run; hard-lock column name and letter match the DBX header and the segment's lock list.

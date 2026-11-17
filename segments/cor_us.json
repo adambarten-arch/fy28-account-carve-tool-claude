@@ -871,11 +871,11 @@
   ]
  },
  "fullcast": {
-  "plan": "FY28Test_GeoVert e059dc5c-bf75-45fb-a25a-b3acf7d6a3d6",
+  "plan": "FY28 Master Carve c94f62db-c942-4dca-bcc9-5e18d06804cf",
   "core_node": "f9722f95-3779-4ebf-a39c-393c113211d4",
-  "path": "FY28Test_GeoVert > All Companies > NA > US > Private > Core",
+  "path": "FY28 Master Carve > All Companies > NA > US > Private > Core",
   "book_nodes": null,
-  "_note": "Core node found Nov 5. Book node ids not looked up yet; read them live from the plan before the audit (the MM US ids saved in its settings file went stale)."
+  "_note": "Core node found Nov 5. Book node ids not looked up yet; read them live from the plan before the audit (the MM US ids saved in its settings file went stale). Plan set to FY28 Master Carve Nov 17 (Owner); the Core node id f9722f95-3779-4ebf-a39c-393c113211d4 is the same id in the Master Carve plan (read from Fullcast Nov 17). The plan was FY28Test_GeoVert from Nov 9 to Nov 17."
  },
  "other_lock_columns": [
   "Hard Lock: MM_US_PVT",
