@@ -17,3 +17,8 @@ __pycache__/
 plan_form.json
 segments/*_scratch.json
 _to_delete/
+
+# scratch inputs and one-off data kept on disk, not tracked (Nov 17)
+plan_form_sel_us_run*.json
+run3_runrow.json
+fc_review_rows_nov14_full.json
