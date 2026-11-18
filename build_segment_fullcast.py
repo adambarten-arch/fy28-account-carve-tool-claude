@@ -2,7 +2,7 @@
 read from segments/<key>.json. Reads settings only; changes nothing. Run, then publish the output as the
 'segment_fullcast' dataset on the page (see SOP)."""
 import json, hashlib, re, sys, datetime
-SEGS = ["sel_us","mm_us","mm_mx","mm_ca","cor_us","ent_mx"]
+SEGS = ["sel_us","mm_us","mm_mx","mm_ca","cor_us","ent_mx","ent_ca"]
 rows = []
 for k in SEGS:
     raw = open(f"segments/{k}.json","rb").read()

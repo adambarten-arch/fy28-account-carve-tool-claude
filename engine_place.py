@@ -67,6 +67,7 @@ def _run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None, pin_need
     gbooks = {}
     for b in books: gbooks.setdefault(KEY(b), []).append(b)
     qc_tok = P.get("quebec_book_token", "_QC_")
+    qc_books = set(P.get("quebec_books", []))   # Nov 17: optional list of Quebec books that carry no token in the name (ENT CA 4000, 4002)
     orig_n = h.groupby("book").size().to_dict()
     cap = float(P.get("disruption_cap", 1 - P.get("retained_target", 0.5)))
     req = {b: math.ceil((1 - cap) * orig_n.get(b, 0) - 1e-9) for b in books}   # floor on families that stay = (1 - disruption cap) x current families
@@ -138,7 +139,7 @@ def _run(h, inc, BOOK_INDEX, KEY, VERT, REGIONS, P, ep=None, AGEO=None, pin_need
         elif not g or g not in gbooks: floaters.append(dict(hid=hid, cur=cur, bear=bear, acc=acc, cust=cust, g="", inc=False, nv=False))
         else: units.append(dict(hid=hid, cur=cur, bear=bear, acc=acc, cust=cust, g=g, inc=False))
     for hid, cur, bear, acc, geo, cust in quebec:
-        cands = [b for b in books if qc_tok in b and BOOK_INDEX.get(b) == geo]
+        cands = [b for b in books if (qc_tok in b or b in qc_books) and BOOK_INDEX.get(b) == geo]
         if cands:
             b = min(cands, key=lambda x: load_b[x]); _fix(hid, cur, b, "Quebec placement", acc, bear, cust)
         else: placed[hid] = ("", "Not placed: no Quebec book in region")

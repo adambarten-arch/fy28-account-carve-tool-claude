@@ -130,7 +130,7 @@ h = pd.DataFrame({
     "hierarchy_id": par["uid"].values,
     "book": par["Book: Name"].values,
     "region": par["Book: Name"].map(BOOK_INDEX).fillna("Unmapped").values,
-    "is_qc_book": (par["Book: Name"].str.contains(P["quebec_book_token"]) & P["quebec_exception"]).values,
+    "is_qc_book": ((par["Book: Name"].str.contains(P["quebec_book_token"]) | par["Book: Name"].isin(P.get("quebec_books", []))) & P["quebec_exception"]).values,   # Nov 17: optional quebec_books list (ENT CA books 4000, 4002 carry no _QC_ token)
     "accounts": par["n_accts"].values,
     "bear": par["bear_hier"].values,
     "acv_parent": par["acv"].values,
