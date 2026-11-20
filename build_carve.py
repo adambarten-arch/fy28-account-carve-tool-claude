@@ -154,7 +154,9 @@ if ACCT:
     _srows = []
     for _u, _g in m[m["uid"].str.endswith("|S")].groupby("uid"):
         _pp = h[h.hierarchy_id == _u[:-2]]
-        _pr = _pp.iloc[0].to_dict() if len(_pp) else dict(h.iloc[0].to_dict(), vert_raw=(_g[VERT["source_column"]].str.strip().mode().iloc[0] if VERT else ""), bear=0.0); _bk = _g["Book: Name"].mode().iloc[0]
+        _pr = _pp.iloc[0].to_dict() if len(_pp) else dict(h.iloc[0].to_dict(), vert_raw=(_g[VERT["source_column"]].str.strip().mode().iloc[0] if VERT else ""), bear=0.0)
+        if len(_pp) and VERT: _pr["vert_raw"] = _g[VERT["source_column"]].str.strip().mode().iloc[0]  # Nov 20 Adam: split unit (parent failed) takes the most common vertical of its passing children
+        _bk = _g["Book: Name"].mode().iloc[0]
         _pr.update(hierarchy_id=_u, book=_bk, region=BOOK_INDEX.get(_bk, "Unmapped"), is_qc_book=False, acv_parent=0.0, acv_hier=float(_all_acv.get(_u, 0)),
                    customer=(bool(_any_cust.get(_u, False)) if P["customer_rule"] != "aggregated" else float(_all_acv.get(_u, 0)) > P["cust_threshold"]),
                    acct_geo=_g["FY27 Global Geography Segment"].mode().iloc[0], billing_state=_g["billing_state"].iloc[0], fy28_segment=_segv[0], country=P["country"],
