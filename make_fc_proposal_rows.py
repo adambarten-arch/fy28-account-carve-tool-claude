@@ -24,7 +24,10 @@ def build(run, nodes):
     ap["is_cust"] = np.where(ap.customer.isna(), ap.hierarchy_id.map(_pc).fillna(0).astype(float) > 0, ap.customer.astype(str).str.lower().eq("customer")).astype(bool)
     ap["cell_v"] = ap.balance_group.astype(str).str.split("|").str[0]; ap["cell_r"] = ap.balance_group.astype(str).str.split("|").str[-1]
     ap["fc_book"] = ap.account_id.map(fc)
-    fam_fc = {h: fc.get(h) for h in pl.hierarchy_id}                                    # family -> the book Fullcast holds its ultimate parent in
+    # Nov 20 (Adam): a "<parent id>|S" unit (passing accounts of a failing or missing parent) has no account id of its own; its Fullcast book is the most common Fullcast book among its passing accounts.
+    _apb = ap.assign(_b=ap.account_id.map(fc)).dropna(subset=["_b"])
+    _smode = _apb[_apb.hierarchy_id.astype(str).str.endswith("|S")].groupby("hierarchy_id")["_b"].agg(lambda s: s.mode().iloc[0])
+    fam_fc = {h: (_smode.get(h) if str(h).endswith("|S") else fc.get(h)) for h in pl.hierarchy_id}   # family -> the book Fullcast holds its ultimate parent in
     pl["fc_book"] = pl.hierarchy_id.map(fam_fc)
     lock_fam = {}; hard_fam = {}                                                          # (book, parent) with a lock row; and those with a Hard row (Nov 14: hard and soft shown apart)
     for r in LK.itertuples():
@@ -38,8 +41,9 @@ def build(run, nodes):
         fams = pl[pl.fc_book == bk]; nf_ = max(len(fams), 1); fb = fams.balance_group.astype(str)
         fv = (fb.str.split("|").str[0] == bv); fg = (fb.str.split("|").str[-1] == br)
         f27 = pl[pl.current_book == bk]; dis = int((f27.fc_book != bk).sum())
-        lk = lock_fam.get(bk, set()); locked = int(sum(1 for h in fams.hierarchy_id if str(h) in lk))
-        hk = hard_fam.get(bk, set()); hard_n = int(sum(1 for h in fams.hierarchy_id if str(h) in hk))
+        _pid = lambda h: str(h)[:-2] if str(h).endswith("|S") else str(h)   # Nov 20: lock rows carry the real parent id for a |S unit
+        lk = lock_fam.get(bk, set()); locked = int(sum(1 for h in fams.hierarchy_id if _pid(h) in lk))
+        hk = hard_fam.get(bk, set()); hard_n = int(sum(1 for h in fams.hierarchy_id if _pid(h) in hk))
         # Nov 16 (tentative SOP Decisions 1 and 9, pairing 2): families counted in EVERY book that holds one of their accounts (the sheet's COUNTUNIQUE rule); family customer BEAR sits once, in the ultimate parent's book.
         _fh = g.hierarchy_id.dropna().unique(); _fc_any = pl[pl.hierarchy_id.isin(_fh)]
         _fam_cust_any = int((_fc_any.customer.astype(float) > 0).sum()); _cbf = round(float(fams[fams.customer.astype(float) > 0].hierarchy_bear.sum()), 2)
