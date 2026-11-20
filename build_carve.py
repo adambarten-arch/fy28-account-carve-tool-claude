@@ -29,6 +29,7 @@ SEG = json.load(open(_a.segment))
 P = dict(SEG["params"])
 P.setdefault("customer_rule", "any_account")   # Nov 14 (Adam): "any account" is the default customer rule for every segment
 if P["customer_rule"] not in ("any_account", "aggregated"): sys.exit("customer_rule must be any_account or aggregated, got %r" % (P["customer_rule"],))
+if P["customer_rule"] == "aggregated" and not P.get("legacy_customer_rule"): sys.exit("STOP: customer_rule=aggregated is retired (Nov 20, Adam). New runs use any_account (an account is a customer when active_acv_usd > 0; a family is a customer when any account in it is). To reproduce an earlier run add --set legacy_customer_rule=true")
 P.setdefault("account_tests", True)   # Nov 11: ON by default for every new run: each account is judged on its own FY28 segment and billing country test. --set account_tests=false reproduces the legacy whole-family basis (older runs)
 P.setdefault("mega_in_targets", True)   # Nov 11 (Adam): a mega family and its book count in the cell targets; --set mega_in_targets=false reproduces the earlier basis
 if "disruption_cap" in P: P["retained_target"] = round(1 - P["disruption_cap"], 10)   # Nov 4: one rule; retention = 1 - disruption cap
@@ -87,6 +88,9 @@ for _f in (df, m):
 df["_unit"] = df["Account: Ult Parent ID"]
 if ACCT:   # only accounts that pass both tests count; the family total is built from them alone
     _fp_fam = set(m.loc[(m["child/parent"] == "Parent") & ~m["_pass"], "uid"])   # parents in the segment's books that fail a test
+    _has_par = set(df.loc[df["child/parent"] == "Parent", "Account: Ult Parent ID"])
+    _orph_fam = set(m["uid"]) - _has_par   # Nov 20 (Adam): a family with no parent row in the export has no ultimate parent; its passing children stay together as their own unit
+    _fp_fam |= _orph_fam
     _sc = df[df["Account: Ult Parent ID"].isin(_fp_fam) & df["_pass"] & (df["child/parent"] == "Child")]
     df.loc[_sc.index, "_unit"] = _sc["Account: Ult Parent ID"] + "|S"   # Nov 11 (Phase 2): passing children of a failing parent stay in the segment as their own unit
     m["uid"] = df["_unit"].reindex(m.index)
@@ -149,7 +153,8 @@ if VERT: h["vert_raw"] = par["vert_raw"].values
 if ACCT:
     _srows = []
     for _u, _g in m[m["uid"].str.endswith("|S")].groupby("uid"):
-        _pr = h[h.hierarchy_id == _u[:-2]].iloc[0].to_dict(); _bk = _g["Book: Name"].mode().iloc[0]
+        _pp = h[h.hierarchy_id == _u[:-2]]
+        _pr = _pp.iloc[0].to_dict() if len(_pp) else dict(h.iloc[0].to_dict(), vert_raw=(_g[VERT["source_column"]].str.strip().mode().iloc[0] if VERT else ""), bear=0.0); _bk = _g["Book: Name"].mode().iloc[0]
         _pr.update(hierarchy_id=_u, book=_bk, region=BOOK_INDEX.get(_bk, "Unmapped"), is_qc_book=False, acv_parent=0.0, acv_hier=float(_all_acv.get(_u, 0)),
                    customer=(bool(_any_cust.get(_u, False)) if P["customer_rule"] != "aggregated" else float(_all_acv.get(_u, 0)) > P["cust_threshold"]),
                    acct_geo=_g["FY27 Global Geography Segment"].mode().iloc[0], billing_state=_g["billing_state"].iloc[0], fy28_segment=_segv[0], country=P["country"],
@@ -268,8 +273,8 @@ def _build_split():
     _pf = df[(df["child/parent"] == "Parent")].drop_duplicates("Account: Ult Parent ID").set_index("Account: Ult Parent ID")
     _pt = _pf["Carving Account Book Segment (Account Id)"].isin(_segv); _pc = _pf["billing_country"] == P["country"]
     _prs = pd.Series(np.select([~_pt & ~_pc, ~_pt, ~_pc], ["Parent fails FY28 segment and billing country", "Parent fails FY28 segment", "Parent fails billing country"], ""), index=_pf.index)
-    _gd = pd.DataFrame({"hierarchy_id": _g["_unit"], "account_id": _g["Account: ID"], "role": _g["child/parent"], "family_source": "Split from failing parent",
-        "failed_test": _g["Account: Ult Parent ID"].map(_prs), "fy28_segment": _g["Carving Account Book Segment (Account Id)"], "billing_country": _g["billing_country"],
+    _gd = pd.DataFrame({"hierarchy_id": _g["_unit"], "account_id": _g["Account: ID"], "role": _g["child/parent"], "family_source": np.where(_g["Account: Ult Parent ID"].isin(_pf.index), "Split from failing parent", "No parent in the export"),
+        "failed_test": _g["Account: Ult Parent ID"].map(_prs).fillna("Parent not in the export"), "fy28_segment": _g["Carving Account Book Segment (Account Id)"], "billing_country": _g["billing_country"],
         "in_books_today": np.where(_g["Book: Name"].str.contains(P["book_filter"]) & ~_g["Book: Name"].isin(SEG.get("exclude_books", [])), "Yes", "No"),
         "current_book": _g["Book: Name"], "account_bear": pd.to_numeric(_g["ASA New BEAR (Account Ext)"], errors="coerce").fillna(0).values})
     _fd = pd.DataFrame({"hierarchy_id": f["Account: Ult Parent ID"], "account_id": f["Account: ID"], "role": f["child/parent"], "family_source": f["Account: Ult Parent ID"].map(_src),

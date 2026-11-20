@@ -17,7 +17,7 @@
     "forced_pct_flag": 0.3,
     "big_hier_pct": 0.25,
     "cust_dev_flag": 0.15,
-    "cust_threshold": 100,
+    "cust_threshold": 0,
     "fp_cutoff": "05/01/2026",
     "ranking": "stratified",
     "include_new_books_in_target": true,
