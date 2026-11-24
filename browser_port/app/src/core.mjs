@@ -7,11 +7,13 @@ import { SEGMENTS, SETTINGS_STAMP } from './settings.mjs';
 import { parseCsv } from '../../csvio.mjs';
 
 export const SEGMENT_KEYS = Object.keys(SEGMENTS);
-export const segmentInfo = (key) => { const S = SEGMENTS[key]; return { key, label: S.segment_label || S.params.segment_name, params: S.params, hardLockColumns: S.hard_lock_rules.columns, hardLockValues: S.hard_lock_rules.values || null, bookFilter: S.params.book_filter, fy28Segment: S.params.fy28_segment, country: S.params.country, excludeBooks: S.exclude_books || [], quebecBooks: S.params.quebec_books || [], engine: S.priorities || {}, books: Object.keys(S.book_index).length, hasCells: !!S.book_cells, quebecToken: S.params.quebec_book_token || '', stamp: SETTINGS_STAMP[key] }; };
+export const segmentInfo = (key) => { const S = SEGMENTS[key]; return { key, label: S.segment_label || S.params.segment_name, params: S.params, hardLockColumns: S.hard_lock_rules.columns, hardLockValues: S.hard_lock_rules.values || null, bookFilter: S.params.book_filter, fy28Segment: S.params.fy28_segment, country: S.params.country, excludeBooks: S.exclude_books || [], quebecBooks: S.params.quebec_books || [], engine: S.priorities || {}, books: Object.keys(S.book_index).length, hasCells: !!S.book_cells, hasVerticals: !!S.verticals, quebecToken: S.params.quebec_book_token || '', stamp: SETTINGS_STAMP[key] }; };
 
 // UI field -> run setting. Only fields the intake offers; anything else is not accepted.
 const TOLERANCE_KEYS = ['disruption_cap', 'retained_target', 'bear_band', 'fam_band', 'w_bear', 'w_fam', 'geo_align_goal', 'vert_align_goal', 'align_basis'];
-export const toSets = (tol) => Object.entries(tol || {}).filter(([k, v]) => TOLERANCE_KEYS.includes(k) && v !== undefined && v !== null && String(v).trim() !== '').map(([k, v]) => `${k}=${String(v).trim()}`);
+// The engine gates trades on the goal pair for the chosen basis: geo_align_goal / vert_align_goal for Accounts, the _fam pair for Customer families (default).
+// The intake shows one goal per direction, so it is sent as the pair that matches the basis; otherwise a goal typed under the default basis would be ignored.
+export const toSets = (tol) => { const fam = !/^acc/i.test(String((tol || {}).align_basis ?? 'families').trim()); return Object.entries(tol || {}).filter(([k, v]) => TOLERANCE_KEYS.includes(k) && v !== undefined && v !== null && String(v).trim() !== '').map(([k, v]) => `${fam && (k === 'geo_align_goal' || k === 'vert_align_goal') ? k + '_fam' : k}=${String(v).trim()}`); };
 
 async function streamDbx(source, loader, parser, onBytes) {
   const td = new TextDecoder('utf-8'); let first = true;
