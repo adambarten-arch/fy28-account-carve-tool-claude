@@ -115,12 +115,11 @@ export function runBuild({ dbx, seg: SEG, segKey, sets = [], iteration = '', tod
     anyCust = new Map(); for (const r of dpu) { if (r.acv > P.cust_threshold) anyCust.set(r._unit, true); else if (!anyCust.has(r._unit)) anyCust.set(r._unit, false); }
   }
   for (const x of m) x.acv_hier_all = allAcv.get(x.uid) || 0;
-  const lockText = (r) => { let out = ''; for (const c of HARD.columns) { let t = T(r[c.trim()]); if (t === '' || t === '0') t = ''; if (HARD.values && !HARD.values.includes(t)) t = ''; out = out === '' ? t : (t === '' ? out : out + ', ' + t); } return out; };
+  const lockText = (r) => { let out = ''; for (const c of HARD.columns) { let t = T(r[c.trim()]); if (t === '' || t === '0') t = ''; out = out === '' ? t : (t === '' ? out : out + ', ' + t); } return out; };
   for (const c of HARD.columns) if (!dfCols.has(c.trim())) stop(`hard-lock column(s) missing from the DBX file: ${c}. A run must not carry zero hard locks by accident.`);
   if (!df.some((r) => lockText(r) !== '')) stop(`hard-lock column(s) ${HARD.columns} have no values in the DBX file.`);
   for (const x of m) x.lock_text = lockText(x.r);
-  const IGNORED = {};
-  if (HARD.values) for (const c of HARD.columns) for (const r of df) { const t = T(r[c.trim()]); if (t !== '' && t !== '0' && !HARD.values.includes(t)) IGNORED[t] = (IGNORED[t] || 0) + 1; }
+  const IGNORED = {}; // 2026-11-24: no values filter; every non-blank value (not 0) is a hard lock, so nothing is ignored. Kept so run_meta keeps the same keys.
   for (const x of m) { x.gt = x.lock_text !== ''; x.fp = false; x.qc = T(x.r.billing_state).toLowerCase() === 'quebec' && P.quebec_exception; }
 
   // ---- step 2: roll up to hierarchies ----

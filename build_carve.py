@@ -106,7 +106,6 @@ def _lock_text(frame):
     out = pd.Series("", index=frame.index)
     for c in HARD["columns"]:
         t = frame[c].str.strip(); t = t.where((t != "") & (t != "0"), "")
-        if HARD.get("values"): t = t.where(t.isin(HARD["values"]), "")   # Nov 3 (MM US): only the listed values are hard locks; the rest are reported as ignored (run_meta.json)
         out = pd.Series(np.where(out == "", t, np.where(t == "", out, out + ", " + t)), index=frame.index)
     return out
 if NEWLOCK:
@@ -114,12 +113,7 @@ if NEWLOCK:
     if _miss: raise SystemExit(f"STOP: hard-lock column(s) missing from the DBX file: {_miss}. A run must not carry zero hard locks by accident.")
     if not (_lock_text(df) != "").any(): raise SystemExit(f"STOP: hard-lock column(s) {HARD['columns']} have no values in the DBX file.")
     m["lock_text"] = _lock_text(m)
-IGNORED_LOCK_VALUES = {}
-if NEWLOCK and HARD.get("values"):
-    for _c in HARD["columns"]:
-        _r = df[_c].str.strip(); _r = _r[(_r != "") & (_r != "0") & ~_r.isin(HARD["values"])]
-        IGNORED_LOCK_VALUES.update(_r.value_counts().to_dict())
-    if IGNORED_LOCK_VALUES: print("IGNORED LOCK VALUES (not in hard_lock_rules.values; not hard locks):", IGNORED_LOCK_VALUES)
+IGNORED_LOCK_VALUES = {}   # Nov 24: no values filter; every non-blank value (not 0) is a hard lock, so nothing is ignored. Kept so run_meta.json keeps the same keys.
 m["gt"] = (m["lock_text"] != "") if NEWLOCK else ((m[HARD["gt"]["column"]] == HARD["gt"]["equals"]) if "gt" in HARD else False)
 if "nonblank_any" in HARD:   # e.g. ENT MX: any non-blank value in the hard-lock column is a hard lock
     for _c in HARD["nonblank_any"]: m["gt"] = m["gt"] | (m[_c].str.strip() != "")

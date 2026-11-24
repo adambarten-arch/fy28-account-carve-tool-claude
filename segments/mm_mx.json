@@ -96,13 +96,9 @@
   "MM_PVT_NA_MX_2065"
  ],
  "hard_lock_rules": {
-  "_note": "Lock rules 2026-10-30 plus values filter (Nov 3): only these values in the column are hard locks; other non-blank values are reported as ignored lock values in run_meta.json. Decision Nov 3: GT and FP only, as for MM US.",
+  "_note": "Lock rules 2026-10-30; values filter removed 2026-11-24 (Owner decision, all segments): the hard locks are the non-blank values of these DBX column(s); empty, whitespace and 0 are not locks.",
   "columns": [
    "Hard Lock: MM_MX_PVT"
-  ],
-  "values": [
-   "FY28 Lock: GT",
-   "FY28 Lock: FP"
   ]
  },
  "fullcast": {

@@ -71,6 +71,8 @@ tr.detail td{white-space:normal;background:var(--surface-2)}
 .gauge .band{position:absolute;top:0;bottom:0;background:var(--accent-soft);border-left:1px solid var(--accent);border-right:1px solid var(--accent)}
 .gauge .dot{position:absolute;top:-2px;width:6px;height:14px;border-radius:2px;background:var(--fg);transform:translateX(-3px)}
 .flags{display:flex;gap:4px;flex-wrap:wrap}
+.th{display:flex;align-items:center;gap:10px;margin-bottom:6px} .th h2{margin:0} .num{width:24px;height:24px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;flex:none}
+.fdt{width:100%;border-collapse:collapse} .fdt th,.fdt td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:13px;white-space:normal} .fdt thead th{color:var(--fg-2);font-weight:600;position:static;cursor:default} .fdt tbody th{font-weight:600;width:24%;position:static;cursor:default;background:none} .fdt select,.fdt input[type=text],.fdt input[type=number],.fdt textarea{width:100%} .fdt td.hint{color:var(--fg-2)}
 .hidden-input{position:absolute;left:-9999px}
 @media (max-width:520px){h1{font-size:19px}.card{padding:12px}}
 @media (prefers-reduced-motion:reduce){.bar>i{transition:none}}
@@ -83,59 +85,58 @@ tr.detail td{white-space:normal;background:var(--surface-2)}
     <p class="sub">Runs the Fullcast carve in this browser tab. Your files are read here and are not uploaded anywhere. You get the lock CSV and the Locking Design Review details.</p>
   </header>
 
-  <nav class="tabs" role="tablist" aria-label="Page sections" id="top-tabs" style="margin-top:4px"><button role="tab" aria-selected="true" id="tt-run" type="button">Run</button><button role="tab" aria-selected="false" id="tt-guide" type="button">Guide</button></nav>
-  <div id="view-run">
+  <nav class="tabs" role="tablist" aria-label="Page sections" id="top-tabs" style="margin-top:4px"><button role="tab" aria-selected="true" id="tt-intake" type="button">Intake</button><button role="tab" aria-selected="false" id="tt-run" type="button">Run</button><button role="tab" aria-selected="false" id="tt-guide" type="button">Guide</button></nav>
+  <div id="view-intake">
   <section class="card" aria-labelledby="h-seg">
-    <h2 id="h-seg">1. Segment</h2>
-    <div class="grid">
-      <div>
-        <label for="seg">Segment<select id="seg"></select></label>
-        <p class="hint" id="seg-hint"></p>
-        <label for="past" style="margin-top:14px">Iteration<select id="past" aria-label="Iteration: start a new run or open a saved run"></select></label>
-        <div class="row" style="margin-top:8px"><button id="past-del" type="button" hidden>Delete this saved run</button><span class="hint" id="past-status"></span></div>
-        <p class="hint" id="usage" style="margin:6px 0 0"></p>
-      </div>
-      <dl id="seg-dl"></dl>
-    </div>
-    <h3 style="margin:18px 0 6px">Book filters</h3>
-    <p class="hint" id="flt-hint" style="margin:0 0 10px"></p>
-    <table class="fltt"><thead><tr><th>Setting</th><th>Default</th><th>Override for this run</th></tr></thead><tbody>
-      <tr><th scope="row">Book filter (pattern)<span class="hint">Picks the segment's books by name</span></th><td id="d-bf" class="mono"></td><td><input id="f-bf" type="text" autocomplete="off" spellcheck="false" aria-label="Book filter override"></td></tr>
-      <tr><th scope="row">Quebec book token<span class="hint">Any book whose name contains this text is a Quebec book</span></th><td id="d-qt" class="mono"></td><td><input id="f-qt" type="text" autocomplete="off" spellcheck="false" aria-label="Quebec token override"></td></tr>
-      <tr><th scope="row">Quebec books (names)<span class="hint">Extra books to treat as Quebec, listed by name</span></th><td id="d-qb" class="mono"></td><td><input id="f-qb" type="text" autocomplete="off" spellcheck="false" aria-label="Quebec books override"></td></tr>
-      <tr><th scope="row">Excluded books (names)<span class="hint">Books left out of the carve</span></th><td id="d-eb" class="mono"></td><td><input id="f-eb" type="text" autocomplete="off" spellcheck="false" aria-label="Excluded books override"></td></tr>
+    <div class="th"><span class="num">1</span><h2 id="h-seg">Segment</h2></div>
+    <table class="fdt"><thead><tr><th>Field</th><th>Value</th><th>Details</th></tr></thead><tbody>
+      <tr><th scope="row">Segment</th><td><select id="seg" aria-label="Segment"></select></td><td class="hint">The segment you are carving. <span id="seg-hint"></span></td></tr>
+      <tr><th scope="row">Iteration</th><td><select id="past" aria-label="Iteration: start a new run or open a saved run"></select><div class="row" style="margin-top:6px"><button id="past-del" type="button" hidden>Delete this saved run</button><span class="hint" id="past-status"></span></div></td><td class="hint">New run starts an iteration. Pick a saved run to open and compare it. <span id="usage"></span></td></tr>
+      <tr><th scope="row">Run name</th><td><input id="iter" type="text" value="run1" autocomplete="off" spellcheck="false" maxlength="30" aria-label="Run name"></td><td class="hint">New name every iteration: run2, run3 and so on. Default is run1.</td></tr>
+      <tr><th scope="row">FY28 segment</th><td id="v-fy"></td><td class="hint">Accounts must have this FY28 segment to be in the carve.</td></tr>
+      <tr><th scope="row">Country</th><td id="v-co"></td><td class="hint">Billing country test for this segment.</td></tr>
+      <tr><th scope="row">Geo/Vert</th><td id="v-gv"></td><td class="hint" id="v-gvd"></td></tr>
+      <tr><th scope="row">Settings version</th><td id="v-sv" class="mono"></td><td class="hint">Compare before comparing two runs. Shown again in Run details.</td></tr>
     </tbody></table>
-    <p class="hint" style="margin:8px 0 0">Leave an override blank to use the default. To remove a default for one run, type none. Separate book names with commas.</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-bk">
+    <div class="th"><span class="num">2</span><h2 id="h-bk">Default Book Details</h2></div>
+    <p class="hint" id="flt-hint" style="margin:0 0 8px 34px"></p>
+    <table class="fltt fdt"><thead><tr><th>Field</th><th>Default</th><th>Override for this run</th><th>Details</th></tr></thead><tbody>
+      <tr><th scope="row">Book filter (pattern)</th><td id="d-bf" class="mono"></td><td><input id="f-bf" type="text" autocomplete="off" spellcheck="false" aria-label="Book filter override"></td><td class="hint">Picks the segment's books by name.</td></tr>
+      <tr><th scope="row">Quebec book token</th><td id="d-qt" class="mono"></td><td><input id="f-qt" type="text" autocomplete="off" spellcheck="false" aria-label="Quebec token override"></td><td class="hint">Any book whose name contains this text is a Quebec book.</td></tr>
+      <tr><th scope="row">Quebec books (names)</th><td id="d-qb" class="mono"></td><td><input id="f-qb" type="text" autocomplete="off" spellcheck="false" aria-label="Quebec books override"></td><td class="hint">Extra books to treat as Quebec, listed by name, separated by commas.</td></tr>
+      <tr><th scope="row">Excluded books (names)</th><td id="d-eb" class="mono"></td><td><input id="f-eb" type="text" autocomplete="off" spellcheck="false" aria-label="Excluded books override"></td><td class="hint">Books left out of the carve, separated by commas.</td></tr>
+    </tbody></table>
+    <p class="hint" style="margin:8px 0 0">Leave an override blank to use the default. To remove a default for one run, type none.</p>
     <div class="row" style="margin-top:10px"><button id="f-reset" type="button">Clear overrides</button><button id="f-save" type="button" class="primary" hidden>Save as segment default</button><span class="hint" id="f-status"></span></div>
   </section>
 
   <section class="card" aria-labelledby="h-files">
-    <h2 id="h-files">2. Files</h2>
-    <div class="grid">
-      <div>
-        <label for="dbx">DBX export (CSV)<input id="dbx" type="file" accept=".csv,text/csv"></label>
-        <p class="hint" id="dbx-hint">Header on the second row, as exported. Read in pieces; only the columns the carve uses are kept.</p>
-      </div>
-      <div>
-        <label for="bi">Book Mapping: Detail (CSV)<input id="bi" type="file" accept=".csv,text/csv"></label>
-        <p class="hint" id="bi-hint">Upload the current export for each run. It is compared with the settings bundled in this page before anything runs, and small changes are expected.</p>
-      </div>
-    </div>
+    <div class="th"><span class="num">3</span><h2 id="h-files">Files</h2></div>
+    <table class="fdt"><thead><tr><th>Field</th><th>Value</th><th>Details</th></tr></thead><tbody>
+      <tr><th scope="row">DBX export (CSV)</th><td><input id="dbx" type="file" accept=".csv,text/csv" aria-label="DBX export"></td><td class="hint" id="dbx-hint">Use a new dated export each iteration; never reuse an old file name. Header on the second row, as exported. Read in pieces; only the columns the carve uses are kept.</td></tr>
+      <tr><th scope="row">Book Mapping: Detail (CSV)</th><td><input id="bi" type="file" accept=".csv,text/csv" aria-label="Book Mapping: Detail"></td><td class="hint" id="bi-hint">Upload the current export for each run. It is compared with the settings bundled in this page before anything runs, and small changes are expected.</td></tr>
+    </tbody></table>
   </section>
 
   <section class="card" aria-labelledby="h-set">
-    <h2 id="h-set">3. Settings</h2>
-    <div class="grid">
-      <label for="hl">Hard-lock column (DBX header)<input id="hl" type="text" autocomplete="off" spellcheck="false"></label>
-      <label for="iter">Run name<input id="iter" type="text" value="run1" autocomplete="off" spellcheck="false" maxlength="30"></label>
-    </div>
-    <p class="hint" style="margin:14px 0 8px">Balancing tolerances. Leave a field empty to use the segment default shown in it.</p>
-    <div class="tol" id="tol"></div>
-    <label for="notes" style="margin-top:14px">Context for this run (kept in the run details, not used by the engine)<textarea id="notes" placeholder="For example: segment filters in use, or why the tolerances changed"></textarea></label>
+    <div class="th"><span class="num">4</span><h2 id="h-set">Settings</h2></div>
+    <table class="fdt"><thead><tr><th>Field</th><th>Default</th><th>Override</th><th>Details</th></tr></thead><tbody>
+      <tr><th scope="row">Hard-lock column (DBX header)</th><td id="d-hl" class="mono"></td><td><input id="hl" type="text" autocomplete="off" spellcheck="false" aria-label="Hard-lock column override"></td><td class="hint">DBX header of the hard-lock column. Any non-blank value in it is a hard lock; blank, whitespace and 0 are not. Leave empty to use the default.</td></tr>
+    </tbody><tbody id="tol"></tbody><tbody>
+      <tr><th scope="row">Context for this run</th><td class="hint">None</td><td colspan="2"><textarea id="notes" placeholder="For example: segment filters in use, or why the tolerances changed" aria-label="Context for this run"></textarea><span class="hint">Kept in the run details, not used by the engine.</span></td></tr>
+    </tbody></table>
   </section>
 
   <section class="card" aria-labelledby="h-run">
-    <div class="row">
+    <div class="th"><span class="num">5</span><h2 id="h-run">Run carve</h2></div>
+    <table class="fdt"><thead><tr><th>Field</th><th>Details</th></tr></thead><tbody>
+      <tr><th scope="row">Keep the tab open</th><td class="hint">MM US takes about 10 to 15 seconds.</td></tr>
+      <tr><th scope="row">Changed Book Mapping: Detail</th><td class="hint">If it differs from the settings saved in this page you see "Changes since the saved settings" before anything runs. Read the list, then use the file for this run or cancel.</td></tr>
+    </tbody></table>
+    <div class="row" style="margin-top:12px">
       <button class="primary" id="run" disabled>Run carve</button>
       <span class="hint" id="run-hint">Choose a segment, then add both files.</span>
     </div>
@@ -146,6 +147,33 @@ tr.detail td{white-space:normal;background:var(--surface-2)}
     </div>
     <div id="msg" style="margin-top:12px"></div>
     <div id="gate" hidden style="margin-top:12px"></div>
+  </section>
+  </div>
+
+  <div id="view-run" hidden>
+  <section class="card" aria-labelledby="h-rev">
+    <div class="th"><span class="num">6</span><h2 id="h-rev">Review</h2></div>
+    <table class="fdt"><thead><tr><th>Field</th><th>Details</th></tr></thead><tbody>
+      <tr><th scope="row">Views</th><td class="hint">Books (targets and flags), FY27 movement (outcome mix and BEAR against target), Hierarchies, Accounts, Locks, Mixed and left out, Data gaps, Lock review, Engine proposal, Split hierarchies and Run details.</td></tr>
+      <tr><th scope="row">Settings version and changes</th><td class="hint">In Run details.</td></tr>
+    </tbody></table>
+  </section>
+
+  <section class="card" aria-labelledby="h-dl">
+    <div class="th"><span class="num">7</span><h2 id="h-dl">Download</h2></div>
+    <table class="fdt"><thead><tr><th>Field</th><th>Details</th></tr></thead><tbody>
+      <tr><th scope="row">Download lock CSV</th><td class="hint">For the Fullcast upload. Named &lt;segment&gt;_&lt;run&gt;_fullcast_lock_upload.csv.</td></tr>
+      <tr><th scope="row">Download all files (.zip)</th><td class="hint">The full set. The run is also saved automatically when you have editor access.</td></tr>
+    </tbody></table>
+  </section>
+
+  <section class="card" aria-labelledby="h-push">
+    <div class="th"><span class="num">8</span><h2 id="h-push">Push and audit</h2></div>
+    <table class="fdt"><thead><tr><th>Field</th><th>Details</th></tr></thead><tbody>
+      <tr><th scope="row">Upload and rules</th><td class="hint">Uploading the lock CSV to the FY28 Master Carve plan in Fullcast and running the rules happen outside this page, following the SOP.</td></tr>
+      <tr><th scope="row">Post-balance audit</th><td class="hint">Also outside this page, following the SOP.</td></tr>
+      <tr><th scope="row">Change and repeat</th><td class="hint">If you change a tolerance, a filter or an input, go back to the Intake tab and run again under a new run name. Pick an earlier run in the Iteration selector to open and compare it.</td></tr>
+    </tbody></table>
   </section>
 
   <section class="card" id="results" hidden aria-labelledby="h-res"></section>
@@ -196,24 +224,28 @@ const TOL = [
   ['vert_align_goal', 'Vertical alignment goal', '%', () => null, 0, 100, 'Empty means off'],
 ];
 function curSeg() { return segments.find((s) => s.key === $('seg').value); }
+// Segment names as shown in Fullcast (Territory Manager).
+const SEG_NAMES = { cor_us: 'COR US', ent_ca: 'ENT CA', ent_mx: 'ENT MX', mm_ca: 'MM CA', mm_mx: 'MM MX', mm_us: 'MM US', sel_us: 'SEL US' };
 function fillSegments() {
-  const sel = clear($('seg')); for (const s of segments) sel.append(el('option', { value: s.key }, s.label));
+  const sel = clear($('seg')); for (const s of segments) sel.append(el('option', { value: s.key }, SEG_NAMES[s.key] || s.label));
   const saved = (() => { try { return localStorage.getItem('cfb-seg'); } catch (e) { return null; } })(); if (saved && segments.some((s) => s.key === saved)) sel.value = saved;
   onSegment(); refresh();
 }
 function onSegment() {
   const s = curSeg(); if (!s) return; try { localStorage.setItem('cfb-seg', s.key); } catch (e) { /* storage unavailable */ }
-  const dl = clear($('seg-dl')); const rows = [['FY28 segment', s.fy28Segment], ['Country', s.country], ['Books in settings', String(s.books) + (s.hasCells ? ' (balanced by vertical and region)' : '')], ['Hard-lock column', s.hardLockColumns[0] + (s.hardLockValues ? ' (values: ' + s.hardLockValues.join(', ') + ')' : '')], ['Settings version', s.stamp.version + ' · ' + s.stamp.hash]];
-  for (const [k, v] of rows) dl.append(el('dt', { text: k }), el('dd', { text: v }));
-  $('seg-hint').textContent = 'These settings are bundled in this page. They change slightly over time, so every output carries the settings version.';
+  $('v-fy').textContent = s.fy28Segment; $('v-co').textContent = s.country; $('v-sv').textContent = s.stamp.version + ' \u00b7 ' + s.stamp.hash;
+  $('v-gv').textContent = s.hasCells ? 'Balanced by vertical and region' : 'Balanced by region';
+  $('v-gvd').textContent = s.hasCells ? 'Book targets balance across vertical and region cells.' : 'This segment has no vertical cells, so books balance by region only.';
+  $('d-hl').textContent = s.hardLockColumns[0];
+  $('seg-hint').textContent = 'Details below are bundled in this page and carry the settings version.';
   $('hl').value = ''; $('hl').placeholder = s.hardLockColumns[0];
   const t = clear($('tol'));
   for (const [key, label, unit, def, lo, hi, hint] of TOL) {
     if (key === 'vert_align_goal' && !s.hasVerticals) continue;
     let d = def(s.params, s); const ph = d === null || d === undefined ? 'off' : unit === '%' ? String(Math.round(d * 10000) / 100) : String(d);
-    t.append(el('label', { for: 't-' + key }, label + (unit ? ' (' + unit + ')' : ''), el('input', { id: 't-' + key, type: 'number', inputmode: 'decimal', step: 'any', min: lo, max: hi, placeholder: ph, 'data-key': key, 'data-pct': unit === '%' ? '1' : '' }), hint ? el('span', { class: 'hint', text: hint }) : null));
+    t.append(el('tr', null, el('th', { scope: 'row', text: label + (unit ? ' (' + unit + ')' : '') }), el('td', { class: 'mono', text: ph === 'off' ? 'off' : ph + (unit === '%' ? '%' : '') }), el('td', null, el('input', { id: 't-' + key, type: 'number', inputmode: 'decimal', step: 'any', min: lo, max: hi, placeholder: ph, 'data-key': key, 'data-pct': unit === '%' ? '1' : '', 'aria-label': label + ' override' })), el('td', { class: 'hint', text: hint || 'Balancing tolerance. Leave empty to use the default.' })));
   }
-  t.append(el('label', { for: 't-align_basis' }, 'Alignment measured on', el('select', { id: 't-align_basis', 'data-key': 'align_basis' }, el('option', { value: '' }, 'Customer families (default)'), el('option', { value: 'accounts' }, 'Accounts'))));
+  t.append(el('tr', null, el('th', { scope: 'row', text: 'Alignment measured on' }), el('td', { class: 'mono', text: 'Customer families' }), el('td', null, el('select', { id: 't-align_basis', 'data-key': 'align_basis', 'aria-label': 'Alignment measured on' }, el('option', { value: '' }, 'Customer families (default)'), el('option', { value: 'accounts' }, 'Accounts'))), el('td', { class: 'hint', text: 'What the vertical and region alignment is measured on.' })));
   clear($('gate')); $('gate').hidden = true; setMsg('', '');
   loadDefaults(); subscribePast();
 }
@@ -325,25 +357,12 @@ async function autoSave(m) {
 const SOP_URL = 'https://docs.google.com/document/d/11h_gIphQsFv_98M2UoUQTejYWiIP1s3rYwvvSXE60ig/edit';
 const GUIDE_UPDATED = '2026-11-24';
 const RELEASES = [
-  ['2026-11-24', 'Review views (FY27 movement, Split hierarchies); Book Mapping: Detail as the input; book filters with default and override columns; saved runs and the Iteration selector; storage line; this Guide.'],
+  ['2026-11-24', 'Review views (FY27 movement, Split hierarchies); Book Mapping: Detail as the input; Intake tab (Segment, Default Book Details, Files, Settings, Run carve) with the run steps as Field and Details cards, and Review, Download, Push and audit and the results on the Run tab; segment names match Fullcast (COR US, ENT CA and so on); hard locks are any non-blank value in the hard-lock column for every segment (the GT and FP values filter on MM US and MM MX is removed; settings version 2026-11-24); book filters with default and override columns; saved runs and the Iteration selector; storage line; this Guide.'],
   ['2026-11-23', 'First published version: JS engine matches the Python engine on all seven segments for the Nov 20 customer rule.']];
 const ol = (items) => el('ol', { style: 'padding-left:20px;margin:8px 0' }, items.map((x) => el('li', { style: 'margin:6px 0' }, x)));
 const ul = (items) => el('ul', { style: 'padding-left:20px;margin:8px 0' }, items.map((x) => el('li', { style: 'margin:6px 0' }, x)));
 const B = (s) => el('b', { text: s });
 const sopLink = el('a', { href: SOP_URL, target: '_blank', rel: 'noopener', text: 'Account Book Carve: SOP and Reference (FY28 edition)' });
-function guideRun() {
-  return el('div', null, el('h2', { text: 'Run an iteration' }), el('p', { class: 'hint', text: 'An iteration is one run of the carve for one segment with one set of inputs and settings. Each iteration gets its own run name.' }),
-    ol([
-      [B('Choose the segment. '), 'In 1. Segment, pick the segment, leave Iteration on "+ New run", and check the Book filters table. You can override a filter for this run only; each change is recorded in Run details. The owner keeps the saved default.'],
-      [B('Add the two files. '), 'In 2. Files, add the new DBX export (header on the second row) and the current Book Mapping: Detail CSV. Use a new dated DBX export each iteration; never reuse an old file name.'],
-      [B('Set the run. '), 'In 3. Settings, give the run a new name (run2, run3 and so on). Leave the hard-lock column and the tolerances empty to use the segment defaults, or enter the values you want to test. Add a note on why anything changed.'],
-      [B('Run carve. '), 'Keep the tab open. MM US takes about 10 to 15 seconds. If the Book Mapping: Detail differs from the settings saved in this page, you see "Changes since the saved settings" before anything runs. Read the list, then use the file for this run or cancel.'],
-      [B('Review. '), 'Work through the tabs: Books (targets and flags), FY27 movement (outcome mix and BEAR against target), Hierarchies, Accounts, Locks, Mixed and left out, Data gaps, Lock review, Engine proposal, Split hierarchies and Run details. Settings version and any changes sit in Run details.'],
-      [B('Download. '), 'Use "Download lock CSV" for the Fullcast upload (named <segment>_<run>_fullcast_lock_upload.csv) and "Download all files (.zip)" for the full set. The run is also saved automatically when you have editor access.'],
-      [B('Push and audit. '), 'Uploading the lock CSV to the FY28 Master Carve plan in Fullcast, running the rules, and the post-balance audit happen outside this page, following the SOP.'],
-      [B('Change and repeat. '), 'If you change a tolerance, a filter or an input, run again under a new run name. Pick an earlier run in the Iteration selector to open and compare it.'],
-    ]));
-}
 function guideSop() {
   return el('div', null, el('h2', { text: 'SOP details' }), el('p', { class: 'hint' }, 'This is a summary. The SOP governs: ', sopLink, '. Rules are not repeated here beyond what this page applies.'),
     el('h3', { text: 'Names' }), ul([
@@ -351,21 +370,22 @@ function guideSop() {
       [B('Chat run: '), 'running it through a Claude chat with the Python engine (SOP 1.9.3).'],
       [B('Carve-Fullcast and Carve-Vibe '), 'are methods (SOP Part A and Part B 2.4); either runner applies to them. This page runs the Carve-Fullcast method and shows the engine proposal view.']]),
     el('h3', { text: 'How the SOP is organized' }), ul([[B('Part A '), 'global rules for every segment: lock rules, naming, the run steps, files and checks.'], [B('Part B '), 'one section per segment: settings, node map, balancing rules, notes and status.'], [B('Part C '), 'history and superseded rules, kept word for word.'], [B('Part E '), 'recovery and rebuild, code versions, tech debt and parked items.']]),
-    el('h3', { text: 'The steps and where each happens' }), ul([[B('Step 1, Intake and setup: '), 'new DBX export, Book Mapping: Detail (the same data as the Book Index, SOP 1.1.4), segment settings. Done on this page (files, filters, settings).'], [B('Step 2, Run: '), 'the engine builds the run. Done on this page; both engines write the same file set (SOP 1.9.2).'], [B('Step 4, Review: '), 'review the views and approve or change parameters. Done on this page; a change means a new iteration.'], [B('Step 5, Push: '), 'upload the lock CSV to the FY28 Master Carve plan in Fullcast and run the rules. Done in Fullcast, by the owner.'], [B('Step 6, Audit: '), 'read Fullcast back after it balances. Done in a Claude chat, outside this page.'], [B('Step 8, Complete: '), 'the owner closes the iteration.']]),
+    el('h3', { text: 'The steps and where each happens' }), ul([[B('Step 1, Intake and setup: '), 'new DBX export, Book Mapping: Detail (the same data as the Book Index, SOP 1.1.4), segment settings. Done on the Intake tab (segment, default book details, files, settings).'], [B('Step 2, Run: '), 'the engine builds the run. Done on this page; both engines write the same file set (SOP 1.9.2).'], [B('Step 4, Review: '), 'review the views and approve or change parameters. Done on this page; a change means a new iteration.'], [B('Step 5, Push: '), 'upload the lock CSV to the FY28 Master Carve plan in Fullcast and run the rules. Done in Fullcast, by the owner.'], [B('Step 6, Audit: '), 'read Fullcast back after it balances. Done in a Claude chat, outside this page.'], [B('Step 8, Complete: '), 'the owner closes the iteration.']]),
     el('h3', { text: 'Rules this page applies' }), ul([
+      'Hard locks (Nov 24, every segment): any non-blank value in the segment\'s hard-lock column is a hard lock; blank, whitespace and 0 are not. There is no list of allowed values.',
       'Customer definition (Nov 20): an account is a customer when its DBX active ACV is above zero; a family is a customer when any account in it is, and counts once; units are keyed as the parent id followed by |S.',
-      'Tolerances and goals default to each segment\'s saved settings, shown in the Settings fields.']),
+      'Tolerances and goals default to each segment\'s saved settings, shown in the Default column of the Settings tile.']),
     el('h3', { text: 'Not in this page yet' }), ul(['Random ranking, the pin repair option, the older lock rules and the older customer rule. Selecting them stops the run.', 'The DBX data audit (dropped for now).', 'Workbook and published page data, Fullcast upload, audit and close.']));
 }
 function guideSettings() {
   return el('div', null, el('h2', { text: 'Filters and settings' }),
-    el('h3', { text: 'Book filters' }), el('p', { text: 'Book filter, Quebec book token, Quebec book names and Excluded book names each show a Default column and an Override for this run column.' }), ul([
+    el('h3', { text: 'Default Book Details' }), el('p', { text: 'On the Intake tab, Book filter, Quebec book token, Quebec book names and Excluded book names each show a Default column and an Override for this run column.' }), ul([
       'A blank override uses the default. Type none to remove a default for one run.',
       'Defaults come from the settings bundled in the page, or from the saved segment default.',
       'Only the owner can save a segment default; everyone can see it.',
       'Every override is recorded under Changes in Run details.']),
     el('h3', { text: 'Settings versions' }), ul([
-      'Segment settings are bundled in the page and carry a settings version (now 2026-11-20); it is shown in 1. Segment and in Run details.',
+      'Segment settings are bundled in the page and carry a settings version (now 2026-11-24); it is shown in the Segment tile on the Intake tab and in Run details.',
       'Compare the settings version before comparing two runs.',
       'A settings change means regenerating the bundle from the segment settings files and republishing the page.']),
     el('h3', { text: 'Changed Book Mapping: Detail' }), el('p', { text: 'A new Book Mapping: Detail usually differs a little from the last run. The page compares it with the saved settings and lists the changes before running. Choosing "use this file" applies it to this run only and records it.' }));
@@ -382,23 +402,23 @@ function guideAccess() {
 }
 function guideStatus() {
   return el('div', null, el('h2', { text: 'Validation and releases' }),
-    el('h3', { text: 'Validation record' }), ul(['Nov 23: the JS engine produced identical lock files to the Python engine on all seven segments for the Nov 20 customer rule, in two configurations.', 'Nov 24: MM US run1 on this page: 307 books, 16,752 locks (3,245 hard, 13,507 soft); saved and reopened.']),
+    el('h3', { text: 'Validation record' }), ul(['Nov 23: the JS engine produced identical lock files to the Python engine on all seven segments for the Nov 20 customer rule, in two configurations.', 'Nov 24: MM US run1 on this page: 307 books, 16,752 locks (3,245 hard, 13,507 soft); saved and reopened.', 'Nov 24, hard-lock rule change (every non-blank value in the hard-lock column is a hard lock, no GT and FP filter): all seven segments again identical to the Python engine on the 17Nov DBX (13 of 13 files each). With extra lock values added to a copy of the DBX for MM US and MM MX, both engines agree and count them as hard locks; 0 and whitespace stay unlocked.']),
     el('h3', { text: 'Not ported' }), ul(['Random ranking, pin repair, the older lock rules and the older customer rule.']),
     el('h3', { text: 'Not tested yet' }), ul(['Safari, slow laptops and large-run memory in a real tab; the other six segments on this page; saving a segment default.']),
     el('h3', { text: 'Release notes' }), ul(RELEASES.map((r) => [B(r[0] + ': '), r[1]])));
 }
 function showView(v) {
-  const g = v === 'guide'; $('view-run').hidden = g; $('view-guide').hidden = !g; $('tt-run').setAttribute('aria-selected', String(!g)); $('tt-guide').setAttribute('aria-selected', String(g));
-  if (g && !$('view-guide').firstChild) {
-    const w = $('view-guide'); const tabs = el('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Guide' }); const pane = el('div'); w.append(el('p', { class: 'hint', text: 'Guide last updated ' + GUIDE_UPDATED + '.' }), tabs, pane);
-    const defs = [['Run an iteration', guideRun], ['SOP details', guideSop], ['Filters and settings', guideSettings], ['User access', guideAccess], ['Validation and releases', guideStatus]];
+  for (const k of ['intake', 'run', 'guide']) { $('view-' + k).hidden = k !== v; $('tt-' + k).setAttribute('aria-selected', String(k === v)); }
+  if (v === 'guide' && !$('view-guide').firstChild) {
+    const w = $('view-guide'); const tabs = el('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Guide' }); const pane = el('div'); w.append(el('p', { class: 'hint', text: 'Guide last updated ' + GUIDE_UPDATED + '. The run steps are on the Intake and Run tabs.' }), tabs, pane);
+    const defs = [['SOP details', guideSop], ['Filters and settings', guideSettings], ['User access', guideAccess], ['Validation and releases', guideStatus]];
     const show = (i) => { [...tabs.children].forEach((b, j) => b.setAttribute('aria-selected', String(i === j))); clear(pane).append(defs[i][1]()); };
     defs.forEach((d, i) => tabs.append(el('button', { role: 'tab', type: 'button', 'aria-selected': 'false', onclick: () => show(i) }, d[0]))); show(0);
   }
 }
-$('tt-run').addEventListener('click', () => showView('run')); $('tt-guide').addEventListener('click', () => showView('guide'));
+$('tt-intake').addEventListener('click', () => showView('intake')); $('tt-run').addEventListener('click', () => showView('run')); $('tt-guide').addEventListener('click', () => showView('guide'));
 function readTolerances() {
-  const out = {}; for (const i of $('tol').querySelectorAll('[data-key]')) { const v = i.value.trim(); if (v === '') continue; if (i.tagName === 'SELECT') { out[i.dataset.key] = v; continue; } const x = Number(v); if (!Number.isFinite(x) || x < Number(i.min) || x > Number(i.max)) throw new Error('Check the value for ' + i.closest('label').firstChild.textContent + '.'); out[i.dataset.key] = i.dataset.pct ? String(Math.round(x * 100) / 10000) : String(x); } return out;
+  const out = {}; for (const i of $('tol').querySelectorAll('[data-key]')) { const v = i.value.trim(); if (v === '') continue; if (i.tagName === 'SELECT') { out[i.dataset.key] = v; continue; } const x = Number(v); if (!Number.isFinite(x) || x < Number(i.min) || x > Number(i.max)) throw new Error('Check the value for ' + i.closest('tr').firstChild.textContent + '.'); out[i.dataset.key] = i.dataset.pct ? String(Math.round(x * 100) / 10000) : String(x); } return out;
 }
 function refresh() {
   const ready = !!(dbxFile && biFile && curSeg() && worker); $('run').disabled = !ready || running;
@@ -579,7 +599,7 @@ function movementView(m) {
   wrap.append(el('div', { class: 'mvgrid' }, c1, c2)); return wrap;
 }
 function renderResults(m) {
-  const R = clear($('results')); R.hidden = false; const f = m.meta; const c = f.book_index_check;
+  showView('run'); const R = clear($('results')); R.hidden = false; const f = m.meta; const c = f.book_index_check;
   R.append(el('div', { class: 'row', style: 'justify-content:space-between;align-items:flex-start' },
     el('div', null, el('h2', { id: 'h-res' }, 'Locking Design Review · ' + f.segment_label + ' · ' + f.iteration),
       el('div', { class: 'row', style: 'gap:6px' }, el('span', { class: 'chip ' + (c.result === 'match' ? 'ok' : 'warn') }, c.result === 'imported' ? 'Imported Python run' : c.result === 'match' ? 'Book Mapping: Detail matches settings' : 'Book Mapping: Detail differs from settings'), el('span', { class: 'chip' }, 'Settings ' + f.settings_version + (f.settings_hash ? ' · ' + f.settings_hash : '')), f.run_date ? el('span', { class: 'chip' }, f.run_date) : null)),
