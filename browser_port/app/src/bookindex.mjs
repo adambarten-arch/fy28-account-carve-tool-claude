@@ -68,6 +68,8 @@ export function checkBookIndex(text, SEG) {
     res.parsed = { book_index: nw, new_books: itx >= 0 ? [...newNew].sort() : null };
   }
   const diffs = res.only_in_csv.length + res.only_in_settings.length + Object.keys(res.region_differences).length + Object.keys(res.cell_differences).length + res.new_book_differences.length;
+  const csvBooks = Object.keys(res.parsed.book_index); const bad = new Set([...res.only_in_csv, ...Object.keys(res.region_differences), ...Object.keys(res.cell_differences), ...res.new_book_differences]);
+  res.books_match = csvBooks.filter((b) => !bad.has(b)).length;
   res.result = diffs ? 'differences' : 'match'; res.differences = diffs; return res;
 }
 

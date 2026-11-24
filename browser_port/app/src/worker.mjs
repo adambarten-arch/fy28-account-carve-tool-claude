@@ -1,4 +1,4 @@
-import { runCarve, segmentInfo, SEGMENT_KEYS } from './core.mjs';
+import { runCarve, segmentInfo, SEGMENT_KEYS, precheck } from './core.mjs';
 import { parseCsv } from '../../csvio.mjs';
 const table = (text) => { const rows = []; let cols = null; parseCsv(text, (r) => { if (!cols) cols = r; else rows.push(r); }); return { cols: cols || [], rows }; };
 const REVIEW = { books: 'book_summary.csv', hierarchies: 'hierarchy_trace.csv', accounts: 'account_makeup.csv', locks: 'fullcast_lock_upload.csv', mixed: 'mixed_hierarchies_flagged.csv', gaps: 'data_gaps.csv', gap_rows: 'data_gap_rows.csv', lock_review: 'lock_review.csv', engine: 'engine_book_summary.csv', left_out: 'left_out_hierarchies.csv', split: 'split_accounts.csv' };
@@ -7,6 +7,10 @@ self.onmessage = async (e) => {
   const m = e.data;
   try {
     if (m.cmd === 'info') { self.postMessage({ type: 'info', segments: SEGMENT_KEYS.map(segmentInfo) }); return; }
+    if (m.cmd === 'precheck') {
+      const head = m.dbx ? await m.dbx.slice(0, 1048576).text() : null; const bi = m.bi ? await m.bi.text() : null;
+      self.postMessage({ type: 'precheck', id: m.id, ...precheck({ segKey: m.segKey, dbxHeaderText: head, bookIndexText: bi, hardLockColumn: m.hardLockColumn, filters: m.filters }) }); return;
+    }
     if (m.cmd === 'load') {
       const out = m.files; if (!out['run_meta.json']) throw new Error('This run has no run_meta.json.'); let meta = JSON.parse(out['run_meta.json']);
       if (!meta.app) {

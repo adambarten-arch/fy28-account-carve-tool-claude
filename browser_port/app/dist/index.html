@@ -85,7 +85,7 @@ tr.detail td{white-space:normal;background:var(--surface-2)}
     <p class="sub">Runs the Fullcast carve in this browser tab. Your files are read here and are not uploaded anywhere. You get the lock CSV and the Locking Design Review details.</p>
   </header>
 
-  <nav class="tabs" role="tablist" aria-label="Page sections" id="top-tabs" style="margin-top:4px"><button role="tab" aria-selected="true" id="tt-intake" type="button">Intake</button><button role="tab" aria-selected="false" id="tt-run" type="button">Run</button><button role="tab" aria-selected="false" id="tt-guide" type="button">Guide</button></nav>
+  <nav class="tabs" role="tablist" aria-label="Page sections" id="top-tabs" style="margin-top:4px"><button role="tab" aria-selected="true" id="tt-intake" type="button">Intake</button><button role="tab" aria-selected="false" id="tt-run" type="button">Results</button><button role="tab" aria-selected="false" id="tt-guide" type="button">Guide</button></nav>
   <div id="view-intake">
   <section class="card" aria-labelledby="h-seg">
     <div class="th"><span class="num">1</span><h2 id="h-seg">Segment</h2></div>
@@ -117,8 +117,9 @@ tr.detail td{white-space:normal;background:var(--surface-2)}
     <div class="th"><span class="num">3</span><h2 id="h-files">Files</h2></div>
     <table class="fdt"><thead><tr><th>Field</th><th>Value</th><th>Details</th></tr></thead><tbody>
       <tr><th scope="row">DBX export (CSV)</th><td><input id="dbx" type="file" accept=".csv,text/csv" aria-label="DBX export"></td><td class="hint" id="dbx-hint">Use a new dated export each iteration; never reuse an old file name. Header on the second row, as exported. Read in pieces; only the columns the carve uses are kept.</td></tr>
-      <tr><th scope="row">Book Mapping: Detail (CSV)</th><td><input id="bi" type="file" accept=".csv,text/csv" aria-label="Book Mapping: Detail"></td><td class="hint" id="bi-hint">Upload the current export for each run. It is compared with the settings bundled in this page before anything runs, and small changes are expected.</td></tr>
+      <tr><th scope="row">Book Mapping: Detail (CSV)</th><td><input id="bi" type="file" accept=".csv,text/csv" aria-label="Book Mapping: Detail"></td><td class="hint" id="bi-hint">Upload the current export for each run. It is compared with the settings bundled in this page as soon as both files are chosen, and small changes are expected.</td></tr>
     </tbody></table>
+    <div id="fcheck" style="margin-top:12px" aria-live="polite"></div>
   </section>
 
   <section class="card" aria-labelledby="h-set">
@@ -134,7 +135,7 @@ tr.detail td{white-space:normal;background:var(--surface-2)}
     <div class="th"><span class="num">5</span><h2 id="h-run">Run carve</h2></div>
     <table class="fdt"><thead><tr><th>Field</th><th>Details</th></tr></thead><tbody>
       <tr><th scope="row">Keep the tab open</th><td class="hint">MM US takes about 10 to 15 seconds.</td></tr>
-      <tr><th scope="row">Changed Book Mapping: Detail</th><td class="hint">If it differs from the settings saved in this page you see "Changes since the saved settings" before anything runs. Read the list, then use the file for this run or cancel.</td></tr>
+      <tr><th scope="row">Changed Book Mapping: Detail</th><td class="hint">The Files tile checks both files as soon as they are chosen. If the mapping differs from the settings saved in this page you see "Changes since the saved settings" there. Read the list, then use the file for this run or cancel. Run carve stays off until the checks pass or you accept the difference.</td></tr>
     </tbody></table>
     <div class="row" style="margin-top:12px">
       <button class="primary" id="run" disabled>Run carve</button>
@@ -207,6 +208,7 @@ function onWorker(ev) {
   const m = ev.data;
   if (m.type === 'info') { segments = m.segments; fillSegments(); }
   else if (m.type === 'progress') showProgress(m);
+  else if (m.type === 'precheck') { if (m.id !== chkId) return; checking = false; chk = m; renderCheck(); refresh(); }
   else if (m.type === 'error') fail(m.message);
   else if (m.type === 'result') onResult(m);
 }
@@ -247,7 +249,7 @@ function onSegment() {
   }
   t.append(el('tr', null, el('th', { scope: 'row', text: 'Alignment measured on' }), el('td', { class: 'mono', text: 'Customer families' }), el('td', null, el('select', { id: 't-align_basis', 'data-key': 'align_basis', 'aria-label': 'Alignment measured on' }, el('option', { value: '' }, 'Customer families (default)'), el('option', { value: 'accounts' }, 'Accounts'))), el('td', { class: 'hint', text: 'What the vertical and region alignment is measured on.' })));
   clear($('gate')); $('gate').hidden = true; setMsg('', '');
-  loadDefaults(); subscribePast();
+  loadDefaults(); subscribePast(); runCheck();
 }
 
 // ---------- book filters with saved segment defaults ----------
@@ -357,7 +359,7 @@ async function autoSave(m) {
 const SOP_URL = 'https://docs.google.com/document/d/11h_gIphQsFv_98M2UoUQTejYWiIP1s3rYwvvSXE60ig/edit';
 const GUIDE_UPDATED = '2026-11-24';
 const RELEASES = [
-  ['2026-11-24', 'Review views (FY27 movement, Split hierarchies); Book Mapping: Detail as the input; Intake tab (Segment, Default Book Details, Files, Settings, Run carve) with the run steps as Field and Details cards, and Review, Download, Push and audit and the results on the Run tab; segment names match Fullcast (COR US, ENT CA and so on); hard locks are any non-blank value in the hard-lock column for every segment (the GT and FP values filter on MM US and MM MX is removed; settings version 2026-11-24); book filters with default and override columns; saved runs and the Iteration selector; storage line; this Guide.'],
+  ['2026-11-24', 'Review views (FY27 movement, Split hierarchies); Book Mapping: Detail as the input; Intake tab (Segment, Default Book Details, Files, Settings, Run carve) with the run steps as Field and Details cards, and Review, Download, Push and audit and the results on the Results tab; an automatic file check in the Files tile (hard-lock and vertical columns in the DBX header, Book Mapping against the bundled settings) with Run carve held until it passes, and the mapping lists labeled as books in the uploaded file; segment names match Fullcast (COR US, ENT CA and so on); hard locks are any non-blank value in the hard-lock column for every segment (the GT and FP values filter on MM US and MM MX is removed; settings version 2026-11-24); book filters with default and override columns; saved runs and the Iteration selector; storage line; this Guide.'],
   ['2026-11-23', 'First published version: JS engine matches the Python engine on all seven segments for the Nov 20 customer rule.']];
 const ol = (items) => el('ol', { style: 'padding-left:20px;margin:8px 0' }, items.map((x) => el('li', { style: 'margin:6px 0' }, x)));
 const ul = (items) => el('ul', { style: 'padding-left:20px;margin:8px 0' }, items.map((x) => el('li', { style: 'margin:6px 0' }, x)));
@@ -388,7 +390,7 @@ function guideSettings() {
       'Segment settings are bundled in the page and carry a settings version (now 2026-11-24); it is shown in the Segment tile on the Intake tab and in Run details.',
       'Compare the settings version before comparing two runs.',
       'A settings change means regenerating the bundle from the segment settings files and republishing the page.']),
-    el('h3', { text: 'Changed Book Mapping: Detail' }), el('p', { text: 'A new Book Mapping: Detail usually differs a little from the last run. The page compares it with the saved settings and lists the changes before running. Choosing "use this file" applies it to this run only and records it.' }));
+    el('h3', { text: 'Changed Book Mapping: Detail' }), el('p', { text: 'A new Book Mapping: Detail usually differs a little from the last run. The page compares it with the saved settings in the Files tile as soon as both files are chosen and lists the changes. The (n) on each list counts the books that differ, not the size of the file. Choosing "use this file" applies it to this run only and records it. The same check confirms the hard-lock column (and the vertical column, where a segment uses one) is in the DBX header, and Run carve stays off until it passes.' }));
 }
 function guideAccess() {
   return el('div', null, el('h2', { text: 'User access' }), el('p', { class: 'hint', text: 'What each kind of user can do on this page, and the limits to know about.' }),
@@ -402,7 +404,7 @@ function guideAccess() {
 }
 function guideStatus() {
   return el('div', null, el('h2', { text: 'Validation and releases' }),
-    el('h3', { text: 'Validation record' }), ul(['Nov 23: the JS engine produced identical lock files to the Python engine on all seven segments for the Nov 20 customer rule, in two configurations.', 'Nov 24: MM US run1 on this page: 307 books, 16,752 locks (3,245 hard, 13,507 soft); saved and reopened.', 'Nov 24, hard-lock rule change (every non-blank value in the hard-lock column is a hard lock, no GT and FP filter): all seven segments again identical to the Python engine on the 17Nov DBX (13 of 13 files each). With extra lock values added to a copy of the DBX for MM US and MM MX, both engines agree and count them as hard locks; 0 and whitespace stay unlocked.']),
+    el('h3', { text: 'Validation record' }), ul(['Nov 23: the JS engine produced identical lock files to the Python engine on all seven segments for the Nov 20 customer rule, in two configurations.', 'Nov 24, automatic file check (headless browser, real DBX_17Nov and Book Index files): hard-lock and vertical columns found for all seven segments, a wrong hard-lock column holds Run carve off, a matching mapping passes, the MM US test mapping shows 268 of 312 books match and runs only after it is accepted; the MM US lock CSV is still identical to the Python engine.', 'Nov 24: MM US run1 on this page: 307 books, 16,752 locks (3,245 hard, 13,507 soft); saved and reopened.', 'Nov 24, hard-lock rule change (every non-blank value in the hard-lock column is a hard lock, no GT and FP filter): all seven segments again identical to the Python engine on the 17Nov DBX (13 of 13 files each). With extra lock values added to a copy of the DBX for MM US and MM MX, both engines agree and count them as hard locks; 0 and whitespace stay unlocked.']),
     el('h3', { text: 'Not ported' }), ul(['Random ranking, pin repair, the older lock rules and the older customer rule.']),
     el('h3', { text: 'Not tested yet' }), ul(['Safari, slow laptops and large-run memory in a real tab; the other six segments on this page; saving a segment default.']),
     el('h3', { text: 'Release notes' }), ul(RELEASES.map((r) => [B(r[0] + ': '), r[1]])));
@@ -410,7 +412,7 @@ function guideStatus() {
 function showView(v) {
   for (const k of ['intake', 'run', 'guide']) { $('view-' + k).hidden = k !== v; $('tt-' + k).setAttribute('aria-selected', String(k === v)); }
   if (v === 'guide' && !$('view-guide').firstChild) {
-    const w = $('view-guide'); const tabs = el('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Guide' }); const pane = el('div'); w.append(el('p', { class: 'hint', text: 'Guide last updated ' + GUIDE_UPDATED + '. The run steps are on the Intake and Run tabs.' }), tabs, pane);
+    const w = $('view-guide'); const tabs = el('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Guide' }); const pane = el('div'); w.append(el('p', { class: 'hint', text: 'Guide last updated ' + GUIDE_UPDATED + '. The run steps are on the Intake and Results tabs.' }), tabs, pane);
     const defs = [['SOP details', guideSop], ['Filters and settings', guideSettings], ['User access', guideAccess], ['Validation and releases', guideStatus]];
     const show = (i) => { [...tabs.children].forEach((b, j) => b.setAttribute('aria-selected', String(i === j))); clear(pane).append(defs[i][1]()); };
     defs.forEach((d, i) => tabs.append(el('button', { role: 'tab', type: 'button', 'aria-selected': 'false', onclick: () => show(i) }, d[0]))); show(0);
@@ -420,13 +422,48 @@ $('tt-intake').addEventListener('click', () => showView('intake')); $('tt-run').
 function readTolerances() {
   const out = {}; for (const i of $('tol').querySelectorAll('[data-key]')) { const v = i.value.trim(); if (v === '') continue; if (i.tagName === 'SELECT') { out[i.dataset.key] = v; continue; } const x = Number(v); if (!Number.isFinite(x) || x < Number(i.min) || x > Number(i.max)) throw new Error('Check the value for ' + i.closest('tr').firstChild.textContent + '.'); out[i.dataset.key] = i.dataset.pct ? String(Math.round(x * 100) / 10000) : String(x); } return out;
 }
+let chk = null, chkId = 0, chkTimer = null, checking = false, accepted = false;
+const dbxOk = () => !!(chk && chk.dbx && !chk.dbx.problem && chk.dbx.hardLock.found && (!chk.dbx.vertical || chk.dbx.vertical.found));
+const mapOk = () => !!(chk && chk.mapping && (chk.mapping.result === 'match' || (chk.mapping.result === 'differences' && accepted)));
 function refresh() {
-  const ready = !!(dbxFile && biFile && curSeg() && worker); $('run').disabled = !ready || running;
-  $('run-hint').textContent = running ? 'Running. Leave this tab open.' : ready ? 'Ready.' : 'Choose a segment, then add both files.';
+  const files = !!(dbxFile && biFile && curSeg() && worker); const ok = files && !checking && !!chk && !chk.filterError && dbxOk() && mapOk(); $('run').disabled = !ok || running;
+  let t = 'Ready.';
+  if (running) t = 'Running. Leave this tab open.'; else if (!files) t = 'Choose a segment, then add both files.'; else if (checking || !chk) t = 'Checking the files.';
+  else if (!ok) t = chk.mapping && chk.mapping.result === 'differences' && !accepted && dbxOk() ? 'Review the Book Mapping changes in Files, then use the file or cancel.' : 'Fix the file check in Files first.';
+  $('run-hint').textContent = t;
+}
+function runCheck() {
+  clearTimeout(chkTimer); accepted = false; chk = null; chkId++;
+  if (!worker || (!dbxFile && !biFile) || running) { checking = false; renderCheck(); refresh(); return; }
+  checking = true; renderCheck(); refresh();
+  chkTimer = setTimeout(() => { const id = ++chkId; worker.postMessage({ cmd: 'precheck', id, segKey: $('seg').value, dbx: dbxFile, bi: biFile, hardLockColumn: $('hl').value, filters: readFilters() }); }, 250);
+}
+function renderCheck() {
+  const box = clear($('fcheck')); if (!dbxFile && !biFile) return;
+  const line = (kind, label, text) => el('div', { class: 'row', style: 'gap:8px;margin:4px 0;flex-wrap:nowrap;align-items:flex-start' }, el('span', { class: 'chip ' + kind }, label), el('span', { text }));
+  box.append(el('h3', { style: 'margin:0 0 6px', text: 'File check' }));
+  if (checking || !chk) { box.append(el('p', { class: 'hint', style: 'margin:4px 0', text: 'Checking the files.' })); return; }
+  if (chk.filterError) box.append(line('bad', 'Book filter', chk.filterError));
+  if (!dbxFile) box.append(line('', 'DBX', 'Add the DBX export to check its columns.'));
+  else if (chk.dbx && chk.dbx.problem) box.append(line('bad', 'DBX', chk.dbx.problem));
+  else if (chk.dbx) {
+    const h = chk.dbx.hardLock; box.append(line(h.found ? 'ok' : 'bad', 'Hard-lock column', h.found ? 'Found in the DBX header: ' + h.column : 'Not found in the DBX header: ' + h.column + '. Change it in Settings, or choose another DBX file.'));
+    const v = chk.dbx.vertical; if (v) box.append(line(v.found ? 'ok' : 'bad', 'Vertical column', v.found ? 'Found in the DBX header: ' + v.column : 'Not found in the DBX header: ' + v.column + '. Choose another DBX file.'));
+  }
+  const c = chk.mapping;
+  if (!biFile) box.append(line('', 'Book Mapping', 'Add the Book Mapping: Detail to compare it with the settings bundled in this page.'));
+  else if (c && c.result === 'match') box.append(line('ok', 'Book Mapping', 'Matches the settings bundled in this page (' + c.books_in_csv + ' books).'));
+  else if (c && c.result === 'problem') { box.append(line('bad', 'Book Mapping', 'Not in the expected structure. Nothing can run until this is fixed.')); const g = el('div', { style: 'margin-top:8px' }); box.append(g); showGate(c, true, g); }
+  else if (c && c.result === 'differences') {
+    if (accepted) box.append(el('div', { class: 'row', style: 'gap:8px;margin:4px 0' }, el('span', { class: 'chip ok' }, 'Book Mapping'), el('span', { text: 'This run will use the uploaded Book Mapping: Detail (' + c.differences + ' differences from the bundled settings).' }), el('button', { type: 'button', onclick: () => { accepted = false; renderCheck(); refresh(); } }, 'Undo')));
+    else { box.append(line('warn', 'Book Mapping', 'Differs from the settings bundled in this page. Nothing has run.')); const g = el('div', { style: 'margin-top:8px' }); box.append(g);
+      showGate(c, false, g, () => { accepted = true; renderCheck(); refresh(); }, () => { $('bi').value = ''; biFile = null; $('bi-hint').textContent = 'Compared with the settings bundled in this page.'; runCheck(); }); }
+  }
 }
 $('seg').addEventListener('change', onSegment);
-$('dbx').addEventListener('change', (e) => { dbxFile = e.target.files[0] || null; $('dbx-hint').textContent = dbxFile ? dbxFile.name + ' · ' + fBytes(dbxFile.size) : 'Header on the second row, as exported.'; refresh(); });
-$('bi').addEventListener('change', (e) => { biFile = e.target.files[0] || null; $('bi-hint').textContent = biFile ? biFile.name + ' · ' + fBytes(biFile.size) : 'Compared with the settings bundled in this page.'; clear($('gate')); $('gate').hidden = true; refresh(); });
+$('dbx').addEventListener('change', (e) => { dbxFile = e.target.files[0] || null; $('dbx-hint').textContent = dbxFile ? dbxFile.name + ' · ' + fBytes(dbxFile.size) : 'Header on the second row, as exported.'; runCheck(); });
+$('bi').addEventListener('change', (e) => { biFile = e.target.files[0] || null; $('bi-hint').textContent = biFile ? biFile.name + ' · ' + fBytes(biFile.size) : 'Compared with the settings bundled in this page.'; clear($('gate')); $('gate').hidden = true; runCheck(); });
+$('hl').addEventListener('input', runCheck); $('f-bf').addEventListener('input', runCheck);
 
 // ---------- run ----------
 const STAGES = [['check', 'Book Mapping: Detail check'], ['read', 'Read DBX'], ['build', 'Build and engine'], ['outputs', 'Outputs'], ['tables', 'Review tables']];
@@ -443,23 +480,24 @@ async function start(allow) {
   const bookIndexText = await biFile.text();
   worker.postMessage({ cmd: 'run', dbx: dbxFile, opts: { segKey: $('seg').value, bookIndexText, bookIndexName: biFile.name, tolerances: tol, hardLockColumn: $('hl').value, iteration: iter, today, notes: $('notes').value.trim(), allowDifferentBookIndex: !!allow, filters: readFilters() } });
 }
-$('run').addEventListener('click', () => start(false));
+$('run').addEventListener('click', () => start(accepted));
 
 function onResult(m) {
-  running = false; $('progress').hidden = true; refresh();
+  running = false; $('progress').hidden = true; if (!chk && (dbxFile || biFile)) runCheck(); else refresh();
   if (m.status === 'stop') { setMsg('bad', m.reason + ' Nothing was run.'); showGate(m.check, true); return; }
   if (m.status === 'gate') { setMsg('warn', 'The Book Mapping: Detail you uploaded differs from the settings bundled in this page. Nothing has run. Review the changes below.'); showGate(m.check, false); return; }
   clear($('gate')); $('gate').hidden = true; setMsg('ok', m.loaded ? 'Opened run ' + m.meta.iteration + '.' : 'Run complete.'); last = m; renderResults(m); if (!m.loaded) autoSave(m);
 }
 
-function listBlock(title, items, fmt) { if (!items || !items.length) return null; return el('div', null, el('h2', { text: title + ' (' + items.length + ')' }), el('div', { class: 'tscroll', style: 'max-height:220px' }, el('table', null, el('tbody', null, items.map((x) => el('tr', null, fmt(x))))))); }
-function showGate(c, isStop) {
-  const g = clear($('gate')); g.hidden = false;
+function listBlock(title, items, fmt, countText) { if (!items || !items.length) return null; return el('div', null, el('h2', { text: title + ' (' + (countText || items.length) + ')' }), el('div', { class: 'tscroll', style: 'max-height:220px' }, el('table', null, el('tbody', null, items.map((x) => el('tr', null, fmt(x))))))); }
+function showGate(c, isStop, target, onUse, onCancel) {
+  const g = clear(target || $('gate')); g.hidden = false;
   g.append(el('div', { class: 'row' }, el('span', { class: 'chip ' + (isStop ? 'bad' : 'warn') }, isStop ? 'Cannot read the file' : 'Changes since the saved settings'), el('span', { class: 'hint' }, c.books_in_csv + ' books in the uploaded file · ' + c.books_in_settings + ' in the bundled settings')));
+  if (!isStop && c.books_match !== undefined) g.append(el('p', { style: 'margin:8px 0 0' }, B(c.books_match + ' of ' + c.books_in_csv + ' books'), ' in the uploaded file match the bundled settings. The numbers in brackets below count the books that differ.'));
   const body = el('div', { class: 'grid', style: 'margin-top:12px' }); const add = (n) => { if (n) body.append(n); };
   if (c.structure_problems && c.structure_problems.length) add(listBlock('Structure problems', c.structure_problems, (x) => el('td', { class: 'wrapc', text: x })));
-  add(listBlock('In the uploaded file only', c.only_in_csv, (b) => el('td', { class: 'mono', text: b })));
-  add(listBlock('In the bundled settings only', c.only_in_settings, (b) => el('td', { class: 'mono', text: b })));
+  add(listBlock('New in the uploaded file', c.only_in_csv, (b) => el('td', { class: 'mono', text: b }), c.only_in_csv.length + ' of ' + c.books_in_csv + ' books'));
+  add(listBlock('Not in the uploaded file', c.only_in_settings, (b) => el('td', { class: 'mono', text: b })));
   const rd = Object.entries(c.region_differences || {}); add(listBlock('Region changed', rd, ([b, [a, n]]) => [el('td', { class: 'mono', text: b }), el('td', { text: a + ' → ' + n })]));
   const cd = Object.entries(c.cell_differences || {}); add(listBlock('Vertical or region changed', cd, ([b, [a, n]]) => [el('td', { class: 'mono', text: b }), el('td', { text: a.join(' / ') + ' → ' + n.join(' / ') })]));
   add(listBlock('New-book flag differs', c.new_book_differences, (b) => el('td', { class: 'mono', text: b })));
@@ -467,7 +505,7 @@ function showGate(c, isStop) {
   g.append(body);
   if (!isStop) {
     g.append(el('p', { class: 'hint', style: 'margin:12px 0 8px' }, 'If you continue, this run uses the uploaded Book Mapping: Detail in place of the bundled one. The bundled settings are not changed, and every output says the mapping differed.'));
-    g.append(el('div', { class: 'row' }, el('button', { class: 'primary', onclick: () => start(true) }, 'Use this Book Mapping: Detail for this run'), el('button', { onclick: () => { clear(g); g.hidden = true; setMsg('', ''); } }, 'Cancel')));
+    g.append(el('div', { class: 'row' }, el('button', { class: 'primary', type: 'button', onclick: onUse || (() => start(true)) }, 'Use this Book Mapping: Detail for this run'), el('button', { type: 'button', onclick: onCancel || (() => { clear(g); g.hidden = true; setMsg('', ''); }) }, 'Cancel')));
   }
 }
 

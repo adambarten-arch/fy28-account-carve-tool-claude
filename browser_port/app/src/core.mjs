@@ -4,6 +4,7 @@ import { makeDbxLoader, runBuild } from '../../build.mjs';
 import { finish } from '../../outputs.mjs';
 import { checkBookIndex, withUploadedIndex } from './bookindex.mjs';
 import { SEGMENTS, SETTINGS_STAMP } from './settings.mjs';
+import { parseCsv } from '../../csvio.mjs';
 
 export const SEGMENT_KEYS = Object.keys(SEGMENTS);
 export const segmentInfo = (key) => { const S = SEGMENTS[key]; return { key, label: S.segment_label || S.params.segment_name, params: S.params, hardLockColumns: S.hard_lock_rules.columns, hardLockValues: S.hard_lock_rules.values || null, bookFilter: S.params.book_filter, fy28Segment: S.params.fy28_segment, country: S.params.country, excludeBooks: S.exclude_books || [], quebecBooks: S.params.quebec_books || [], engine: S.priorities || {}, books: Object.keys(S.book_index).length, hasCells: !!S.book_cells, quebecToken: S.params.quebec_book_token || '', stamp: SETTINGS_STAMP[key] }; };
@@ -69,4 +70,24 @@ export async function runCarve(o) {
   out['run_meta.json'] = JSON.stringify(meta, null, 1) + '\n';
   const lockName = Object.keys(out).find((k) => k.endsWith('fullcast_lock_upload.csv') && k !== 'fullcast_lock_upload.csv') || 'fullcast_lock_upload.csv';
   return { status: 'done', out, meta, lockName, check: checkPublic, rows: dbx.rows.length };
+}
+
+// Automatic file check (Nov 24): reads only the DBX header row and compares the Book Mapping with the bundled settings. Counts nothing; the run does the full read.
+export function precheck(o) {
+  const { segKey, dbxHeaderText = null, bookIndexText = null, hardLockColumn = '', filters = null } = o;
+  if (!(segKey in SEGMENTS)) throw new Error('STOP: unknown segment ' + segKey);
+  const SEG = JSON.parse(JSON.stringify(SEGMENTS[segKey])); const out = { dbx: null, mapping: null, filterError: '' };
+  if (filters && typeof filters.book_filter === 'string' && filters.book_filter.trim()) { try { new RegExp(filters.book_filter.trim()); SEG.params.book_filter = filters.book_filter.trim(); } catch (e) { out.filterError = 'The book filter is not a valid pattern: ' + e.message; } }
+  const hl = (hardLockColumn || '').trim() || SEG.hard_lock_rules.columns[0].trim();
+  if (dbxHeaderText !== null) {
+    const rows = []; parseCsv(dbxHeaderText.replace(/^\uFEFF/, ''), (r) => { if (rows.length < 2) rows.push(r); });
+    if (rows.length < 2) out.dbx = { problem: 'The file has no header on the second row. Use the DBX export as downloaded.' };
+    else {
+      const hdr = new Set(rows[1].map((c) => c.replace(/\n/g, ' ').trim()));
+      if (!hdr.has('Account: ID')) out.dbx = { problem: "The second row does not look like the DBX header (no 'Account: ID' column). Check you chose the DBX export." };
+      else out.dbx = { columns: hdr.size, hardLock: { column: hl, found: hdr.has(hl) }, vertical: SEG.verticals ? { column: SEG.verticals.source_column, found: hdr.has(SEG.verticals.source_column) } : null };
+    }
+  }
+  if (bookIndexText) { const c = checkBookIndex(bookIndexText, SEG); out.mapping = { ...c, parsed: undefined }; }
+  return out;
 }
