@@ -68,7 +68,7 @@ export async function runCarve(o) {
   const meta = { app: 'carve-fullcast-browser', segment: segKey, segment_label: SEG.segment_label || SEG.params.segment_name, iteration, run_date: today, dbx_file: dbxName, dbx_bytes: dbxBytes, dbx_rows: dbx.rows.length,
     book_index_file: bookIndexName, book_index_check: { result: check.result, books_in_csv: check.books_in_csv, books_in_settings: check.books_in_settings, only_in_csv: check.only_in_csv, only_in_settings: check.only_in_settings, region_differences: check.region_differences, cell_differences: check.cell_differences, new_book_differences: check.new_book_differences },
     book_index_used: bookIndexUsed, settings_version: stamp.version, settings_hash: stamp.hash, settings_note: 'Bundled settings change slightly over time; compare the settings version when comparing runs.',
-    tolerances: sets, overrides, filter_changes: filterChanges, notes, params: ctx.P, engine_overrides: ctx.EPO, rules_version: ctx.P._rules_version };
+    tolerances: sets, overrides, filter_changes: filterChanges, notes, params: ctx.P, engine_overrides: ctx.EPO, rules_version: ctx.P._rules_version, hard_lock_column: SEG.hard_lock_rules.columns[0].trim(), exclude_books: SEG.exclude_books || [] };
   out['run_meta.json'] = JSON.stringify(meta, null, 1) + '\n';
   const lockName = Object.keys(out).find((k) => k.endsWith('fullcast_lock_upload.csv') && k !== 'fullcast_lock_upload.csv') || 'fullcast_lock_upload.csv';
   return { status: 'done', out, meta, lockName, check: checkPublic, rows: dbx.rows.length };

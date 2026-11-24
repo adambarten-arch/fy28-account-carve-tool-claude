@@ -22,8 +22,9 @@
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font:14px/1.5 var(--font-ui);padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
-h1{font:600 22px/1.2 var(--font-head);margin:0;letter-spacing:-.01em}
+h1{font:600 30px/1.15 var(--font-head);margin:0;letter-spacing:-.015em}
 h2{font:600 15px/1.3 var(--font-head);margin:0 0 10px}
+h2.ttl{font:600 22px/1.2 var(--font-head);letter-spacing:-.01em;margin:0 0 10px}
 .sub{color:var(--fg-2);margin:4px 0 0;max-width:70ch}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
 .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
@@ -74,13 +75,13 @@ tr.detail td{white-space:normal;background:var(--surface-2)}
 .th{display:flex;align-items:center;gap:10px;margin-bottom:6px} .th h2{margin:0} .num{width:24px;height:24px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;flex:none}
 .fdt{width:100%;border-collapse:collapse} .fdt th,.fdt td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:13px;white-space:normal} .fdt thead th{color:var(--fg-2);font-weight:600;position:static;cursor:default} .fdt tbody th{font-weight:600;width:24%;position:static;cursor:default;background:none} .fdt select,.fdt input[type=text],.fdt input[type=number],.fdt textarea{width:100%} .fdt td.hint{color:var(--fg-2)}
 .hidden-input{position:absolute;left:-9999px}
-@media (max-width:520px){h1{font-size:19px}.card{padding:12px}}
+@media (max-width:520px){h1{font-size:24px}.card{padding:12px}}
 @media (prefers-reduced-motion:reduce){.bar>i{transition:none}}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
 
 <div class="wrap">
-  <header>
+  <header class="card">
     <h1>Carve-Fullcast Browser</h1>
     <p class="sub">Runs the Fullcast carve in this browser tab. Your files are read here and are not uploaded anywhere. You get the lock CSV and the Locking Design Review details.</p>
   </header>
@@ -152,32 +153,9 @@ tr.detail td{white-space:normal;background:var(--surface-2)}
   </div>
 
   <div id="view-run" hidden>
-  <section class="card" aria-labelledby="h-rev">
-    <div class="th"><span class="num">6</span><h2 id="h-rev">Review</h2></div>
-    <table class="fdt"><thead><tr><th>Field</th><th>Details</th></tr></thead><tbody>
-      <tr><th scope="row">Views</th><td class="hint">Books (targets and flags), FY27 movement (outcome mix and BEAR against target), Hierarchies, Accounts, Locks, Mixed and left out, Data gaps, Lock review, Engine proposal, Split hierarchies and Run details.</td></tr>
-      <tr><th scope="row">Settings version and changes</th><td class="hint">In Run details.</td></tr>
-    </tbody></table>
-  </section>
+  <section class="card" id="res-title" style="margin-bottom:16px" hidden aria-labelledby="h-res"></section>
 
-  <section class="card" aria-labelledby="h-dl">
-    <div class="th"><span class="num">7</span><h2 id="h-dl">Download</h2></div>
-    <table class="fdt"><thead><tr><th>Field</th><th>Details</th></tr></thead><tbody>
-      <tr><th scope="row">Download lock CSV</th><td class="hint">For the Fullcast upload. Named &lt;segment&gt;_&lt;run&gt;_fullcast_lock_upload.csv.</td></tr>
-      <tr><th scope="row">Download all files (.zip)</th><td class="hint">The full set. The run is also saved automatically when you have editor access.</td></tr>
-    </tbody></table>
-  </section>
-
-  <section class="card" aria-labelledby="h-push">
-    <div class="th"><span class="num">8</span><h2 id="h-push">Push and audit</h2></div>
-    <table class="fdt"><thead><tr><th>Field</th><th>Details</th></tr></thead><tbody>
-      <tr><th scope="row">Upload and rules</th><td class="hint">Uploading the lock CSV to the FY28 Master Carve plan in Fullcast and running the rules happen outside this page, following the SOP.</td></tr>
-      <tr><th scope="row">Post-balance audit</th><td class="hint">Also outside this page, following the SOP.</td></tr>
-      <tr><th scope="row">Change and repeat</th><td class="hint">If you change a tolerance, a filter or an input, go back to the Intake tab and run again under a new run name. Pick an earlier run in the Iteration selector to open and compare it.</td></tr>
-    </tbody></table>
-  </section>
-
-  <section class="card" id="results" hidden aria-labelledby="h-res"></section>
+  <section class="card" id="results" hidden aria-label="Run results"></section>
   </div>
   <div id="view-guide" hidden></div>
 
@@ -335,7 +313,7 @@ async function openPast(id) {
     const files = await unzipText(buf); setMsg('', ''); worker.postMessage({ cmd: 'load', files }); pastStatus('');
   } catch (e) { pastStatus('Could not open: ' + (e && e.message ? e.message : e)); }
 }
-$('past').addEventListener('change', () => { const id = $('past').value; $('past-del').hidden = !(id && isOwner); if (!id) { $('results').hidden = true; setMsg('', ''); pastStatus(''); return; } openPast(id); });
+$('past').addEventListener('change', () => { const id = $('past').value; $('past-del').hidden = !(id && isOwner); if (!id) { $('results').hidden = true; $('res-title').hidden = true; setMsg('', ''); pastStatus(''); return; } openPast(id); });
 $('past-del').addEventListener('click', async () => {
   const r = pastRuns.find((x) => x.id === $('past').value); if (!r || !isOwner || !dbh) return; if (!window.confirm('Delete the saved run "' + r.name + '"? This removes it for everyone.')) return;
   try { await dbh.doc('runs/' + r.id).delete(); if (assetsH && r.asset_id) { try { await assetsH.delete(r.asset_id); } catch (e) { /* file may already be gone */ } } pastStatus('Deleted.'); refreshUsage(); } catch (e) { pastStatus('Could not delete: ' + (e && e.message ? e.message : e)); }
@@ -360,6 +338,10 @@ async function autoSave(m) {
 const SOP_URL = 'https://docs.google.com/document/d/11h_gIphQsFv_98M2UoUQTejYWiIP1s3rYwvvSXE60ig/edit';
 const GUIDE_UPDATED = '2026-11-24';
 const RELEASES = [
+  ['2026-11-24 (run details fields)', 'Run details now also show retained target, ranking, customer rule, whether new books and incoming accounts count toward the target, Quebec exception, books in the Book Index and new (empty) books.'],
+  ['2026-11-24 (books without locks)', 'Results: a note under the summary numbers lists any book with no account locks in the lock CSV (for example new empty books, which Fullcast fills from moves out of other books).'],
+  ['2026-11-24 (run details)', 'Run details: one table of every intake field (run, segment, files, book details, settings, notes) with its value and whether it is the default or changed for the run; the file list is collapsed under it; the Book Mapping difference note is a banner above.'],
+  ['2026-11-24 (results tab)', 'Results tab: a separate title tile (Locking Design Review, segment, run, chips, and the note that uploading to Fullcast happens outside this page) that updates with each run; the Review and Download cards are folded into the results; the Push and audit card is removed (its upload note sits under the title).'],
   ['2026-11-24 (settings text)', 'Settings details rewritten against what the page does: each field says what it changes (lock file or Engine proposal tab only), its default and the effect of leaving it empty. A geo or vertical goal typed under the default basis (Customer families) now reaches the engine; before, it applied only when the basis was Accounts. The vertical goal row now shows for COR US and MM US.'],
   ['2026-11-24', 'Review views (FY27 movement, Split hierarchies); Book Mapping: Detail as the input; Intake tab (Segment, Default Book Details, Files, Settings, Run carve) with the run steps as Field and Details cards, and Review, Download, Push and audit and the results on the Results tab; an automatic file check in the Files tile (hard-lock and vertical columns in the DBX header, Book Mapping against the bundled settings) with Run carve held until it passes, and the mapping lists labeled as books in the uploaded file; segment names match Fullcast (COR US, ENT CA and so on); hard locks are any non-blank value in the hard-lock column for every segment (the GT and FP values filter on MM US and MM MX is removed; settings version 2026-11-24); book filters with default and override columns; saved runs and the Iteration selector; storage line; this Guide.'],
   ['2026-11-23', 'First published version: JS engine matches the Python engine on all seven segments for the Nov 20 customer rule.']];
@@ -478,7 +460,7 @@ function showProgress(p) {
 async function start(allow) {
   let tol; try { tol = readTolerances(); } catch (e) { setMsg('bad', e.message); return; }
   const iter = ($('iter').value.trim() || 'run1').replace(/[^A-Za-z0-9_-]/g, '-'); const d = new Date(); const today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  $('past').value = ''; $('past-del').hidden = true; running = true; refresh(); setMsg('', ''); last = null; $('results').hidden = true; $('progress').hidden = false; $('pbar').style.width = '0%'; $('pmsg').textContent = 'Starting'; if (!allow) { clear($('gate')); $('gate').hidden = true; }
+  $('past').value = ''; $('past-del').hidden = true; running = true; refresh(); setMsg('', ''); last = null; $('results').hidden = true; $('res-title').hidden = true; $('progress').hidden = false; $('pbar').style.width = '0%'; $('pmsg').textContent = 'Starting'; if (!allow) { clear($('gate')); $('gate').hidden = true; }
   const bookIndexText = await biFile.text();
   worker.postMessage({ cmd: 'run', dbx: dbxFile, opts: { segKey: $('seg').value, bookIndexText, bookIndexName: biFile.name, tolerances: tol, hardLockColumn: $('hl').value, iteration: iter, today, notes: $('notes').value.trim(), allowDifferentBookIndex: !!allow, filters: readFilters() } });
 }
@@ -573,13 +555,40 @@ function summaryKpis(m) {
   const k = (b, s) => el('div', { class: 'kpi' }, el('b', { text: b }), el('span', { text: s }));
   return el('div', { class: 'kpis' }, k(bk.toLocaleString('en-US'), 'books'), k(t.locks.rows.length.toLocaleString('en-US'), 'account locks'), k(hard.toLocaleString('en-US'), 'hard'), k(soft.toLocaleString('en-US'), 'soft'), k(flagged.toLocaleString('en-US'), 'books with flags'), k(m.rows ? m.rows.toLocaleString('en-US') : '—', 'DBX rows read'));
 }
+function noLockBooks(m) {
+  const t = m.tables; const ixB = colIdx(t.books); const ixL = colIdx(t.locks); const has = new Set(t.locks.rows.map((r) => r[ixL.book_node]));
+  const bks = t.books.rows.filter((r) => num(r[ixB.fy27_hierarchies]) > 0 || r[ixB.new_book] === 'Yes'); const none = bks.filter((r) => !has.has(r[ixB.book]));
+  if (!none.length) return el('span');
+  return el('p', { class: 'hint', style: 'margin:10px 0 0' }, bks.length + ' books are in this run; ' + has.size + ' have account locks in the lock CSV. No locks for ' + none.map((r) => r[ixB.book] + (r[ixB.region] ? ' (' + r[ixB.region] + ')' : '')).join(', ') + ': ' + (none.every((r) => num(r[ixB.fy27_hierarchies]) === 0) ? 'empty books with no FY27 accounts. Fullcast fills them from moves out of other books.' : 'no accounts were locked there.'));
+}
 function runInfo(m) {
-  const wrap = el('div', { class: 'grid' }); const f = m.meta; const c = f.book_index_check;
-  const dl = el('dl'); const rows = [['Segment', f.segment_label], ['Run name', f.iteration], ['Run date', f.run_date], ['DBX file', f.dbx_file + ' (' + fBytes(f.dbx_bytes) + ', ' + f.dbx_rows.toLocaleString('en-US') + ' rows)'], ['Book Mapping: Detail file', f.book_index_file], ['Book Mapping: Detail used', f.book_index_used], ['Settings version', f.settings_version + ' · ' + f.settings_hash], ['Tolerances', f.tolerances.length ? f.tolerances.join(', ') : 'segment defaults'], ['Changes', f.overrides.length ? f.overrides.join('; ') : 'none'], ['Context', f.notes || 'none'], ['Rules version', f.rules_version]];
-  for (const [k, v] of rows) dl.append(el('dt', { text: k }), el('dd', { text: v })); wrap.append(dl);
-  const files = el('div', null, el('h2', { text: 'Files in this run' }), el('table', null, el('tbody', null, Object.entries(m.files).map(([n, s]) => el('tr', null, el('td', { class: 'mono', text: n }), el('td', { class: 'n', text: fBytes(s.length) }), el('td', null, el('button', { onclick: () => save(n, s) }, 'Download'))))))); wrap.append(files);
-  if (c.result !== 'match' && c.result !== 'imported') wrap.append(el('div', { class: 'note warn' }, 'The uploaded Book Mapping: Detail differed from the bundled settings (' + (c.only_in_csv.length + c.only_in_settings.length + Object.keys(c.region_differences).length + Object.keys(c.cell_differences).length + c.new_book_differences.length) + ' differences). This run used the uploaded file.'));
-  return wrap;
+  const f = m.meta; const c = f.book_index_check; const P = f.params || {}; const E = f.engine_overrides || {}; const seg = segments.find((x) => x.key === f.segment) || null; const D = seg ? seg.params : {}; const tl = (f.tolerances || []).map((x) => x.split('=')[0]); const ov = (f.overrides || []).join(' | ');
+  const pc = (v) => (v === null || v === undefined || v === '' || Number.isNaN(Number(v)) ? 'off' : Math.round(Number(v) * 10000) / 100 + '%'); const lst = (v) => (Array.isArray(v) ? (v.length ? v.join(', ') : 'none') : (v === '' || v === undefined || v === null ? 'none' : String(v)));
+  const basis = String(E.align_basis ?? 'families').toLowerCase().startsWith('acc') ? 'Accounts' : 'Customer families'; const fam = basis !== 'Accounts';
+  const chg = (on, def) => (on ? 'Changed for this run (default ' + def + ')' : 'Default');
+  const geoU = fam ? E.geo_align_goal_fam : E.geo_align_goal; const vertU = fam ? E.vert_align_goal_fam : E.vert_align_goal;
+  const G = (t) => ({ group: t }); const yn = (v) => (v === undefined || v === null ? '' : v ? 'Yes' : 'No');
+  const ixB = colIdx(m.tables.books); const newBooks = m.tables.books.rows.filter((r) => r[ixB.new_book] === 'Yes').length;
+  const rows = [
+    G('Run'), ['Segment', f.segment_label, ''], ['Run name', f.iteration, ''], ['Run date', f.run_date, ''], ['Settings version', f.settings_version + (f.settings_hash ? ' · ' + f.settings_hash : ''), 'Compare before comparing runs'], ['Rules version', f.rules_version, ''],
+    G('Segment'), ['FY28 segment', P.fy28_segment || D.fy28_segment || '', ''], ['Country', P.country || D.country || '', ''],
+    G('Files'), ['DBX file', f.dbx_file + ' (' + fBytes(f.dbx_bytes) + ', ' + (f.dbx_rows || 0).toLocaleString('en-US') + ' rows)', ''], ['Book Mapping: Detail file', f.book_index_file, ''], ['Book Mapping: Detail used', f.book_index_used, ''],
+    G('Default Book Details'), ['Book filter (pattern)', lst(P.book_filter), chg(/book filter/.test(ov), D.book_filter)], ['Quebec book token', lst(P.quebec_book_token), chg(/Quebec token/.test(ov), lst(D.quebec_book_token))], ['Quebec books (names)', lst(P.quebec_books), chg(/Quebec books/.test(ov), lst(D.quebec_books))], ['Excluded books (names)', lst(f.exclude_books), chg(/excluded books/.test(ov), 'bundled list')],
+    G('Book Index'), ['Books in the Book Index', String(c.books_in_csv ?? c.books_in_settings ?? ''), ''], ['New (empty) books', String(newBooks), 'New books with no FY27 accounts'],
+    G('Settings'), ['Hard-lock column (DBX header)', f.hard_lock_column || (seg ? seg.hardLockColumns[0] : ''), chg(/hard-lock column/.test(ov), seg ? seg.hardLockColumns[0] : '')],
+    ['Retained target', pc(P.retained_target), chg(P.retained_target !== undefined && D.retained_target !== undefined && P.retained_target !== D.retained_target, pc(D.retained_target))],
+    ['Maximum disruption', pc(P.disruption_cap), chg(tl.includes('disruption_cap') || tl.includes('retained_target'), pc(D.disruption_cap))], ['BEAR band, plus or minus', pc(P.bear_band), chg(tl.includes('bear_band'), pc(D.bear_band))],
+    ['Ranking', String(P.ranking ?? ''), chg(tl.includes('ranking') || (D.ranking !== undefined && P.ranking !== D.ranking), String(D.ranking ?? ''))], ['Customer rule', String(P.customer_rule ?? ''), chg(D.customer_rule !== undefined && P.customer_rule !== D.customer_rule, String(D.customer_rule ?? ''))],
+    ['New books count toward the target', yn(P.include_new_books_in_target), chg(D.include_new_books_in_target !== undefined && P.include_new_books_in_target !== D.include_new_books_in_target, yn(D.include_new_books_in_target))], ['Incoming accounts count toward the target', yn(P.include_incoming_in_target), chg(D.include_incoming_in_target !== undefined && P.include_incoming_in_target !== D.include_incoming_in_target, yn(D.include_incoming_in_target))], ['Quebec exception', yn(P.quebec_exception), chg(D.quebec_exception !== undefined && P.quebec_exception !== D.quebec_exception, yn(D.quebec_exception))],
+    ['Customer family band', pc(E.fam_band ?? 0.10), chg(tl.includes('fam_band'), '10%')], ['Weight on BEAR', String(E.w_bear ?? 3), chg(tl.includes('w_bear'), '3')], ['Weight on customer families', String(E.w_fam ?? 1), chg(tl.includes('w_fam'), '1')],
+    ['Geo alignment goal', pc(geoU), chg(tl.some((k) => k.startsWith('geo_align_goal')), 'off')], ...(seg && seg.hasVerticals ? [['Vertical alignment goal', pc(vertU), chg(tl.some((k) => k.startsWith('vert_align_goal')), 'off')]] : []), ['Alignment measured on', basis, chg(tl.includes('align_basis'), 'Customer families')],
+    G('Notes'), ['Context for this run', f.notes || 'none', ''], ['Changes from defaults', (f.overrides || []).length ? f.overrides.join('; ') : 'none', '']];
+  const tb = el('tbody'); for (const r of rows) { if (r.group) tb.append(el('tr', null, el('th', { colspan: 3, style: 'background:var(--surface-2);position:static;cursor:default;font-size:12px;color:var(--fg-2)' }, r.group))); else tb.append(el('tr', null, el('td', { style: 'color:var(--fg-2);width:28%', text: r[0] }), el('td', { class: 'wrapc', style: 'max-width:520px', text: r[1] }), el('td', { class: 'hint', style: 'white-space:normal', text: r[2] }))); }
+  const top = el('div', null, el('h2', { text: 'Run details' }), el('div', { class: 'tscroll', style: 'max-height:none' }, el('table', null, el('thead', null, el('tr', null, ['Field', 'Value', 'Default or changed'].map((h) => el('th', { style: 'position:static;cursor:default' }, h)))), tb)));
+  const names = Object.entries(m.files);
+  const files = el('details', { style: 'margin-top:16px' }, el('summary', { style: 'cursor:pointer;font-weight:600' }, 'Files in this run (' + names.length + ')'), el('div', { class: 'tscroll', style: 'margin-top:8px' }, el('table', null, el('tbody', null, names.map(([n, s]) => el('tr', null, el('td', { class: 'mono', text: n }), el('td', { class: 'n', text: fBytes(s.length) }), el('td', null, el('button', { onclick: () => save(n, s) }, 'Download'))))))));
+  const banner = c.result !== 'match' && c.result !== 'imported' ? el('div', { class: 'note warn', style: 'margin-bottom:12px' }, 'The uploaded Book Mapping: Detail differed from the bundled settings (' + (c.only_in_csv.length + c.only_in_settings.length + Object.keys(c.region_differences).length + Object.keys(c.cell_differences).length + c.new_book_differences.length) + ' differences). This run used the uploaded file.') : null;
+  return el('div', null, banner, top, files);
 }
 async function save(filename, data) {
   try { const d = await window.claude.use('downloads'); if (!d) { setMsg('warn', 'Saving files is not available in this view.'); return; } await d.save({ filename, data }); }
@@ -640,12 +649,13 @@ function movementView(m) {
 }
 function renderResults(m) {
   showView('run'); const R = clear($('results')); R.hidden = false; const f = m.meta; const c = f.book_index_check;
-  R.append(el('div', { class: 'row', style: 'justify-content:space-between;align-items:flex-start' },
-    el('div', null, el('h2', { id: 'h-res' }, 'Locking Design Review · ' + f.segment_label + ' · ' + f.iteration),
-      el('div', { class: 'row', style: 'gap:6px' }, el('span', { class: 'chip ' + (c.result === 'match' ? 'ok' : 'warn') }, c.result === 'imported' ? 'Imported Python run' : c.result === 'match' ? 'Book Mapping: Detail matches settings' : 'Book Mapping: Detail differs from settings'), el('span', { class: 'chip' }, 'Settings ' + f.settings_version + (f.settings_hash ? ' · ' + f.settings_hash : '')), f.run_date ? el('span', { class: 'chip' }, f.run_date) : null)),
-    el('div', { class: 'row' }, el('button', { class: 'primary', onclick: () => save(m.lockName, m.files[m.lockName]) }, 'Download lock CSV'), el('button', { onclick: () => save(f.segment + '_' + f.iteration + '_carve_run.zip', zip(m.files)) }, 'Download all files (.zip)'))));
-  R.append(el('p', { class: 'hint', style: 'margin:8px 0 12px' }, 'The segment settings and the Book Mapping: Detail change slightly over time. Compare the settings version before comparing runs.'));
-  R.append(el('p', { class: 'hint', id: 'save-status', style: 'margin:6px 0' }), summaryKpis(m)); const tabs = el('div', { class: 'tabs', role: 'tablist', style: 'margin-top:16px' }); const pane = el('div'); R.append(tabs, pane);
+  const T0 = clear($('res-title')); T0.hidden = false;
+  T0.append(el('h2', { id: 'h-res', class: 'ttl' }, 'Locking Design Review \u00b7 ' + f.segment_label + ' \u00b7 ' + f.iteration),
+    el('div', { class: 'row', style: 'gap:6px' }, el('span', { class: 'chip ' + (c.result === 'match' ? 'ok' : 'warn') }, c.result === 'imported' ? 'Imported Python run' : c.result === 'match' ? 'Book Mapping: Detail matches settings' : 'Book Mapping: Detail differs from settings'), el('span', { class: 'chip' }, 'Settings ' + f.settings_version + (f.settings_hash ? ' \u00b7 ' + f.settings_hash : '')), f.run_date ? el('span', { class: 'chip' }, f.run_date) : null),
+    el('p', { class: 'hint', style: 'margin:10px 0 0' }, 'Upload the lock CSV to the FY28 Master Carve plan in Fullcast and run the rules, following the SOP. Nothing on this page pushes to Fullcast.'));
+  R.append(el('div', { class: 'row' }, el('button', { class: 'primary', onclick: () => save(m.lockName, m.files[m.lockName]) }, 'Download lock CSV'), el('button', { onclick: () => save(f.segment + '_' + f.iteration + '_carve_run.zip', zip(m.files)) }, 'Download all files (.zip)')));
+  R.append(el('p', { class: 'hint', style: 'margin:8px 0 12px' }, 'Use the tabs below to review the run (Books, FY27 movement, Hierarchies, Accounts, Locks and more). Download the lock CSV or the full set with the buttons above; the settings version and any changes are in Run details. The segment settings and the Book Mapping: Detail change slightly over time, so compare the settings version before comparing runs.'));
+  R.append(el('p', { class: 'hint', id: 'save-status', style: 'margin:6px 0' }), summaryKpis(m)); R.append(noLockBooks(m)); const tabs = el('div', { class: 'tabs', role: 'tablist', style: 'margin-top:16px' }); const pane = el('div'); R.append(tabs, pane);
   const T = m.tables; const defs = [['Books', () => booksView(T.books)], ['FY27 movement', () => movementView(m)], ['Hierarchies', () => dataTable(T.hierarchies, SPEC.hierarchies.cols, { filters: SPEC.hierarchies.filters })], ['Accounts', () => dataTable(T.accounts, SPEC.accounts.cols, { filters: SPEC.accounts.filters })], ['Locks', () => dataTable(T.locks, SPEC.locks.cols, { filters: SPEC.locks.filters })], ['Mixed and left out', () => el('div', null, el('h2', { text: 'Mixed hierarchies' }), dataTable(T.mixed, SPEC.mixed.cols, { filters: SPEC.mixed.filters }), T.left_out ? el('h2', { style: 'margin-top:18px', text: 'Left-out hierarchies' }) : null, T.left_out ? genericTable(T.left_out) : null)], ['Data gaps', () => el('div', null, dataTable(T.gaps, SPEC.gaps.cols, { filters: SPEC.gaps.filters }), T.gap_rows ? el('h2', { style: 'margin-top:18px', text: 'Rows behind each check' }) : null, T.gap_rows ? genericTable(T.gap_rows) : null)], ['Lock review', () => dataTable(T.lock_review, SPEC.lock_review.cols, { filters: SPEC.lock_review.filters })], ['Engine proposal', () => dataTable(T.engine, SPEC.engine.cols, { filters: SPEC.engine.filters })], ...(T.split ? [['Split hierarchies', () => el('div', null, el('h2', { text: 'Split hierarchies' }), el('p', { class: 'hint', text: 'Accounts of hierarchies that are split: the parent row is missing or fails the segment or billing-country test, or a child sits outside the segment today.' }), dataTable(T.split, SPEC.split.cols, { filters: SPEC.split.filters }))]] : []), ['Run details', () => runInfo(m)]];
   const show = (i) => { [...tabs.children].forEach((b, j) => b.setAttribute('aria-selected', String(i === j))); clear(pane).append(defs[i][1]()); };
   defs.forEach((d, i) => tabs.append(el('button', { role: 'tab', 'aria-selected': 'false', onclick: () => show(i) }, d[0]))); show(0); R.scrollIntoView({ behavior: 'smooth', block: 'start' });
