@@ -1,0 +1,310 @@
+<title>Book Map Analysis</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{
+  --bg:#f4f6f8; --surface:#ffffff; --surface-2:#eef1f5; --line:#d6dce4; --fg:#18222e; --fg-2:#566475;
+  --accent:#0b6e6a; --accent-fg:#ffffff; --accent-soft:#d9f0ee;
+  --ok:#17803d; --ok-soft:#dcf3e3; --warn:#9a5b00; --warn-soft:#fdeccb; --bad:#b3261e; --bad-soft:#fbdedb;
+  --font-ui:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif; --font-head:'Space Grotesk','Inter',system-ui,sans-serif; --font-mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10161d; --surface:#17202a; --surface-2:#1e2935; --line:#2c3947; --fg:#e6ebf1; --fg-2:#9aa8b8;
+  --accent:#4fd1c5; --accent-fg:#062624; --accent-soft:#12403d;
+  --ok:#5fcf80; --ok-soft:#173a25; --warn:#f0b955; --warn-soft:#3e2d0c; --bad:#f2877f; --bad-soft:#40201d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10161d; --surface:#17202a; --surface-2:#1e2935; --line:#2c3947; --fg:#e6ebf1; --fg-2:#9aa8b8;
+  --accent:#4fd1c5; --accent-fg:#062624; --accent-soft:#12403d;
+  --ok:#5fcf80; --ok-soft:#173a25; --warn:#f0b955; --warn-soft:#3e2d0c; --bad:#f2877f; --bad-soft:#40201d; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 var(--font-ui);padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{font:600 22px/1.2 var(--font-head);margin:0;letter-spacing:-.01em}
+h2{font:600 15px/1.3 var(--font-head);margin:0 0 10px}
+.sub{color:var(--fg-2);margin:4px 0 0;max-width:72ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;min-width:0}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--fg-2);font-weight:500;min-width:0}
+input,select,button{font:inherit;color:var(--fg)}
+input[type=text],input[type=number],select{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 9px;min-width:0;width:100%}
+input[type=file]{width:100%;font-size:13px;border:1px dashed var(--line);border-radius:6px;padding:10px;background:var(--surface-2)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:8px 14px;cursor:pointer;font-weight:500}
+button:hover:not(:disabled){border-color:var(--accent)} button:disabled{opacity:.5;cursor:not-allowed}
+button.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.hint{font-size:12px;color:var(--fg-2)}
+.mono{font-family:var(--font-mono);font-size:12px}
+.chip{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:500;background:var(--surface-2);color:var(--fg-2);white-space:nowrap}
+.chip.ok{background:var(--ok-soft);color:var(--ok)} .chip.warn{background:var(--warn-soft);color:var(--warn)} .chip.bad{background:var(--bad-soft);color:var(--bad)} .chip.acc{background:var(--accent-soft);color:var(--accent)}
+.note{border-radius:6px;padding:10px 12px;font-size:13px;background:var(--surface-2)} .note.warn{background:var(--warn-soft)} .note.bad{background:var(--bad-soft)} .note.ok{background:var(--ok-soft)}
+.bar{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden} .bar>i{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
+.types{display:flex;gap:8px;flex-wrap:wrap}
+.types label{flex-direction:row;align-items:center;gap:6px;background:var(--surface-2);border-radius:6px;padding:5px 9px;color:var(--fg);font-size:13px}
+.tabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:8px 12px;color:var(--fg-2)}
+.tabs button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--accent)}
+.kpis{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.kpi{background:var(--surface-2);border-radius:6px;padding:8px 12px;min-width:130px} .kpi b{display:block;font:600 18px/1.2 var(--font-head);font-variant-numeric:tabular-nums} .kpi span{font-size:12px;color:var(--fg-2)}
+.tscroll{overflow:auto;border:1px solid var(--line);border-radius:6px;max-height:520px;margin-bottom:16px}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+td.wrapc{white-space:normal;min-width:240px;max-width:460px}
+th{position:sticky;top:0;background:var(--surface-2);font-weight:600;font-size:12px;z-index:1}
+td.n,th.n{text-align:right}
+tr.chg td{background:var(--accent-soft)}
+.gap{display:flex;align-items:center;gap:8px;min-width:170px}
+.gb{position:relative;height:10px;flex:1;background:var(--surface-2);border-radius:99px;min-width:90px}
+.gb::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--fg-2)}
+.gb i{position:absolute;top:0;bottom:0;border-radius:99px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:10px}.tools label{min-width:150px;flex:1 1 170px;max-width:280px}
+details{border:1px solid var(--line);border-radius:6px;padding:8px 12px;background:var(--surface-2)} summary{cursor:pointer;font-weight:600}
+details ol{margin:8px 0 0;padding-left:20px} details li{margin:4px 0}
+@media (prefers-reduced-motion:reduce){.bar>i{transition:none}}
+@media (max-width:520px){h1{font-size:19px}.card{padding:12px}}
+select,input[type=text]{font:inherit;font-size:13px;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg);width:100%;box-sizing:border-box}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+
+<div class="wrap">
+  <header>
+    <h1>Book Map Analysis</h1>
+    <p class="sub">Shows whether the book-to-vertical and book-to-region mapping should change, based on BEAR per book. Runs in this browser tab for all seven segments; your files are read here and are not uploaded anywhere.</p>
+  </header>
+  <div class="tabs" role="tablist" id="main-tabs"><button role="tab" id="mt-intake" aria-selected="true" aria-controls="p-intake">Intake</button><button role="tab" id="mt-analysis" aria-selected="false" aria-controls="p-analysis">Analysis</button></div>
+  <div id="p-intake" role="tabpanel">
+  <section class="card" aria-labelledby="h-in">
+    <h2 id="h-in">1. Files</h2>
+    <div class="grid">
+      <div><label for="dbx">DBX export (CSV)<input id="dbx" type="file" accept=".csv,text/csv"></label><p class="hint" id="dbx-h">Header on the second row, as exported. One file covers every segment.</p></div>
+      <div><label for="bi">Current book mapping: Book Index (CSV)<input id="bi" type="file" accept=".csv,text/csv"></label><p class="hint" id="bi-h">The mapping to test, with a Type column. Book Index data changes over time, so use the latest export.</p></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-seg">
+    <h2 id="h-seg">2. Segments to analyze</h2>
+    <p class="hint" style="margin:0 0 8px">Each segment is the books whose name contains its prefix, with families in its FY28 segment and country. Untick a segment to leave it out.</p>
+    <div class="row" style="gap:8px;margin-bottom:8px"><button type="button" id="sg-all">Check all</button><button type="button" id="sg-none">Uncheck all</button></div>
+    <div class="tscroll" style="margin:0;max-height:none"><table><thead><tr><th></th><th>Segment</th><th>Book prefix</th><th>FY28 segment</th><th>Country</th><th>Vertical test</th></tr></thead><tbody id="segs"></tbody></table></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-set">
+    <h2 id="h-set">3. Which books can move</h2>
+    <p class="hint" style="margin:0 0 8px">A free book has a ticked Type and no FY27 hierarchies (no owner, no accounts); only free books are recommended to move. A book with an AE in seat cannot move, except the books named below, which get informational suggestions only.</p>
+    <div class="row" style="gap:8px;margin-bottom:8px"><button type="button" id="ty-all">Check all</button><button type="button" id="ty-none">Uncheck all</button></div>
+    <div class="types" id="types"><span class="hint">Add the Book Index to see its Types.</span></div>
+    <div class="grid" style="margin-top:14px"><label for="imp">Smallest improvement worth a move (%)<input id="imp" type="number" min="0" max="50" step="0.5" value="2"><span class="hint" style="font-weight:400;margin-top:4px">A move is taken only if it improves the overall balance by at least this much.</span></label><label for="mb">Fewest books a cell may keep<input id="mb" type="number" min="1" max="20" step="1" value="3"><span class="hint" style="font-weight:400;margin-top:4px">A cell never drops below this many books after a move. A cell that already has this many or fewer cannot give any up.</span></label><label for="vs">Vertical rule: share of the book's hierarchies needed in the target vertical (%)<input id="vs" type="number" min="0" max="100" step="5" value="50"><span class="hint" style="font-weight:400;margin-top:4px">Only for segments with a vertical test (COR US, MM US); other segments ignore it. Applies to books with FY27 hierarchies; empty books can move to any vertical.</span></label><label for="own">AE-owned books allowed to move (informational), one per line<textarea id="own" rows="2" placeholder="Blank: no AE-owned book moves" style="font:inherit;font-size:13px;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg)"></textarea><span class="hint" style="font-weight:400;margin-top:4px">Blank means no AE-owned book moves. Books listed here (for example MM_PVT_NA_US_2202, the one you cleared on Nov 5) are tested and shown as informational moves only.</span></label></div>
+    <details style="margin-top:14px"><summary>Rules used</summary><p class="hint" style="margin:8px 0 0">The rules of the parked Book Map analysis (task #70, Nov 5), with Adam's Nov 5 outcome that only MM_PVT_NA_US_2202 of the AE-owned books may move (enter it in the exception box to test it; the box is blank by default).</p><ol id="rules"></ol><h3 style="font-size:14px;margin:14px 0 6px">Neighbor regions used by the geo rule</h3><div class="tscroll" style="margin:0;max-height:none"><table><thead><tr><th>Segment</th><th>Source</th><th>A book may move to the same region or one of its neighbors</th></tr></thead><tbody id="nbrs"></tbody></table></div></details>
+  </section>
+
+  <section class="card">
+    <div class="row"><button class="primary" id="run" disabled>Run analysis</button><span class="hint" id="rh">Add both files.</span></div>
+    <div id="prog" hidden style="margin-top:14px"><div class="bar"><i id="pb"></i></div><p class="hint" id="pm" style="margin:6px 0 0"></p></div>
+    <div id="msg" style="margin-top:12px"></div>
+  </section>
+  </div>
+  <div id="p-analysis" role="tabpanel" hidden>
+    <section class="card" id="nores"><h2>Current vs proposed mapping</h2><p class="hint" style="margin:0">No results yet. Add the files on the Intake tab and run the analysis.</p></section>
+  <section class="card" id="res" hidden></section>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = (id) => document.getElementById(id);
+const el = (tag, attrs, ...kids) => { const n = document.createElement(tag); if (attrs) for (const [k, v] of Object.entries(attrs)) { if (v === null || v === undefined) continue; if (k === 'class') n.className = v; else if (k === 'text') n.textContent = v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v); } for (const k of kids.flat()) if (k != null) n.append(k.nodeType ? k : document.createTextNode(String(k))); return n; };
+const clear = (n) => { while (n.firstChild) n.removeChild(n.firstChild); return n; };
+const fK = (v) => (v === null || v === undefined || Number.isNaN(v)) ? '' : '$' + Math.round(v / 1000).toLocaleString('en-US') + 'K';
+const fP = (v, d = 1) => (v === null || v === undefined || Number.isNaN(v)) ? 'no books' : (v > 0 ? '+' : '') + (v * 100).toFixed(d) + '%';
+const fB = (n) => n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.round(n / 1e3) + ' KB';
+let segList = [], worker, dbx = null, bi = null, running = false, R = null, typesFound = [];
+
+async function boot() {
+  const code = await (await fetch('worker.js')).text();
+  worker = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+  worker.onerror = (e) => fail('The calculation engine could not start: ' + (e.message || 'unknown error'));
+  worker.onmessage = (ev) => { const m = ev.data;
+    if (m.type === 'info') { segList = m.segments; const sb = clear($('segs')); for (const s of m.segments) { const id = 'sg-' + s.key; sb.append(el('tr', null, el('td', null, el('input', { type: 'checkbox', id, 'data-k': s.key, checked: '', 'aria-label': 'Include ' + s.label })), el('td', null, el('label', { for: id, style: 'color:var(--fg);font-size:13px' }, s.label)), el('td', { class: 'mono', text: s.bookFilter }), el('td', { text: s.fy28Segment.replace('|', ', ') }), el('td', { text: s.country }), el('td', { text: s.hasVerticals ? 'Yes (vertical × region)' : 'No (region only)' }))); } for (const c of sb.querySelectorAll('input')) { c.checked = true; c.addEventListener('change', refresh); } const ol = clear($('rules')); for (const r of m.rules) ol.append(el('li', { text: r })); const nm = clear($('nbrs')); const fb = m.segments.find((x) => x.key === 'cor_us'); for (const s of m.segments) { const own = s.adjacency, a = own || (fb && fb.adjacency) || {}; const txt = Object.keys(a).length ? Object.entries(a).map(([k, v]) => k + ': ' + v.join(', ')).join('. ') + '.' : 'No neighbors: books stay in their region.'; nm.append(el('tr', null, el('td', { text: s.label }), el('td', { text: own ? 'Segment settings' : (Object.keys(a).length ? 'Not in settings; COR US map used. Confirm.' : 'Not in settings') }), el('td', { class: 'wrapc', text: txt }))); } refresh(); }
+    else if (m.type === 'types') showTypes(m.types);
+    else if (m.type === 'progress') progress(m);
+    else if (m.type === 'error') fail(m.message);
+    else if (m.type === 'result') done(m); };
+  worker.postMessage({ cmd: 'info' });
+}
+const setMsg = (kind, t) => { const n = clear($('msg')); if (t) n.append(el('div', { class: 'note ' + kind, role: kind === 'bad' ? 'alert' : 'status' }, t)); };
+function fail(t) { running = false; $('prog').hidden = true; setMsg('bad', t.replace(/^STOP:\s*/, '')); refresh(); }
+const pickedSegs = () => [...document.querySelectorAll('#segs input:checked')].map((c) => c.dataset.k);
+function refresh() { const ok = !!(dbx && bi && worker) && pickedSegs().length > 0; $('run').disabled = !ok || running; $('rh').textContent = running ? 'Running. Leave this tab open.' : ok ? 'Ready: ' + pickedSegs().length + ' segment(s).' : (dbx && bi ? 'Pick at least one segment.' : 'Add both files.'); }
+$('dbx').addEventListener('change', (e) => { dbx = e.target.files[0] || null; $('dbx-h').textContent = dbx ? dbx.name + ' · ' + fB(dbx.size) : 'Header on the second row, as exported.'; refresh(); });
+$('bi').addEventListener('change', async (e) => { bi = e.target.files[0] || null; $('bi-h').textContent = bi ? bi.name + ' · ' + fB(bi.size) : ''; if (bi) worker.postMessage({ cmd: 'types', text: await bi.text() }); refresh(); });
+const setAll = (sel, v) => { for (const c of document.querySelectorAll(sel)) c.checked = v; refresh(); };
+$('sg-all').addEventListener('click', () => setAll('#segs input', true)); $('sg-none').addEventListener('click', () => setAll('#segs input', false));
+$('ty-all').addEventListener('click', () => setAll('#types input', true)); $('ty-none').addEventListener('click', () => setAll('#types input', false));
+function showTypes(types) {
+  typesFound = types; const t = clear($('types'));
+  if (!types.length) { t.append(el('span', { class: 'hint' }, 'No Type column found in this Book Index. Nothing will be treated as free.')); return; }
+  for (const [name, n] of types) { const id = 'ty-' + t.children.length; t.append(el('label', { for: id }, el('input', { type: 'checkbox', id, 'data-t': name, checked: /new|overcarve/i.test(name) ? '' : null }), (name || '(blank)') + ' · ' + n)); }
+  for (const c of t.querySelectorAll('input')) if (c.getAttribute('checked') === null) c.checked = false; else c.checked = true;
+}
+function progress(p) { $('prog').hidden = false; if (p.pct !== undefined) $('pb').style.width = (p.stage === 'read' ? Math.round(p.pct * 0.5) : 50 + Math.round(p.pct * 0.5)) + '%'; if (p.msg) $('pm').textContent = p.msg; else if (p.rows) $('pm').textContent = 'Read ' + p.rows.toLocaleString('en-US') + ' DBX rows'; }
+$('run').addEventListener('click', async () => {
+  const free = [...$('types').querySelectorAll('input:checked')].map((c) => c.dataset.t).filter(Boolean);
+  const imp = Number($('imp').value), mb = Number($('mb').value), vs = Number($('vs').value); if (!Number.isFinite(imp) || imp < 0 || imp > 50) { setMsg('bad', 'Check the smallest improvement value (0 to 50).'); return; } if (!Number.isInteger(mb) || mb < 1 || mb > 20) { setMsg('bad', 'Check the fewest books a cell may keep (1 to 20).'); return; } if (!Number.isFinite(vs) || vs < 0 || vs > 100) { setMsg('bad', 'Check the vertical share (0 to 100).'); return; }
+  const own = $('own').value.split(/[\n,;]+/).map((x) => x.trim()).filter(Boolean);
+  const d = new Date(); const today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  running = true; refresh(); setMsg('', ''); $('res').hidden = true; $('prog').hidden = false; $('pb').style.width = '0%'; $('pm').textContent = 'Starting';
+  worker.postMessage({ cmd: 'run', dbx, opts: { bookIndexText: await bi.text(), bookIndexName: bi.name, freeKeywords: free, minImprove: imp / 100, minBooksPerCell: mb, verticalShare: vs / 100, ownedMayMove: own, segKeys: pickedSegs(), today } });
+});
+const showMain = (a) => { $('p-intake').hidden = a; $('p-analysis').hidden = !a; $('mt-intake').setAttribute('aria-selected', String(!a)); $('mt-analysis').setAttribute('aria-selected', String(a)); };
+$('mt-intake').addEventListener('click', () => showMain(false)); $('mt-analysis').addEventListener('click', () => showMain(true));
+function done(m) { running = false; $('prog').hidden = true; refresh(); R = m; for (const k of Object.keys(savedAs)) delete savedAs[k]; for (const k of Object.keys(view)) delete view[k]; msgSave = null; setMsg('ok', 'Analysis complete. See the Analysis tab.'); curTab = 0; render(); showMain(true); window.scrollTo(0, 0); }
+
+// ---- zip + save ----
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = (b) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+function zip(files) { const enc = new TextEncoder(); const parts = [], cen = []; let off = 0; const now = new Date(); const dt = ((now.getFullYear() - 1980) << 9 | (now.getMonth() + 1) << 5 | now.getDate()) & 0xffff, tm = (now.getHours() << 11 | now.getMinutes() << 5 | (now.getSeconds() >> 1)) & 0xffff;
+  for (const [name, text] of Object.entries(files)) { const nb = enc.encode(name), data = enc.encode(text), crc = crc32(data); const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(10, tm, true); h.setUint16(12, dt, true); h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, nb.length, true); parts.push(h.buffer, nb, data);
+    const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(12, tm, true); c.setUint16(14, dt, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, nb.length, true); c.setUint32(42, off, true); cen.push(c.buffer, nb); off += 30 + nb.length + data.length; }
+  const csz = cen.reduce((a, b) => a + b.byteLength, 0), n = Object.keys(files).length; const e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, n, true); e.setUint16(10, n, true); e.setUint32(12, csz, true); e.setUint32(16, off, true); return new Blob([...parts, ...cen, e.buffer], { type: 'application/zip' }); }
+async function save(filename, data) { try { const d = await window.claude.use('downloads'); if (!d) { setMsg('warn', 'Saving files is not available in this view.'); return; } await d.save({ filename, data }); } catch (e) { if (!e || e.code !== 'declined') setMsg('warn', 'The file was not saved' + (e && e.message ? ': ' + e.message : '.')); } }
+
+// ---- results ----
+const gapBar = (g, band) => { if (g === null || Number.isNaN(g)) return el('span', { class: 'hint' }, 'no books'); const w = Math.min(Math.abs(g) / 0.4, 1) * 50; const out = Math.abs(g) > band; const i = el('i', { style: `${g < 0 ? 'right' : 'left'}:50%;width:${w}%;background:var(${out ? '--warn' : '--accent'})` }); return el('div', { class: 'gap' }, el('div', { class: 'gb' }, i), el('span', { text: fP(g) })); };
+const kpi = (b, s) => el('div', { class: 'kpi' }, el('b', { text: b }), el('span', { text: s }));
+const tbl = (head, rows, opt = {}) => el('div', { class: 'tscroll', style: opt.style }, el('table', null, el('thead', null, el('tr', null, head.map((h, i) => el('th', { class: opt.num && opt.num.includes(i) ? 'n' : '' }, h)))), el('tbody', null, rows)));
+// ---- saved iterations (artifact database) ----
+const BOOK_COLS = ['book', 'type', 'ae', 'free', 'hierarchies', 'curVertical', 'curRegion', 'propVertical', 'propRegion', 'change', 'reason'];
+const clean = (v) => JSON.parse(JSON.stringify(v, (k, x) => (typeof x === 'number' && !Number.isFinite(x)) ? null : x));
+const pack = (s) => { const o = { ...s }; o.books = { cols: BOOK_COLS, rows: s.books.map((b) => BOOK_COLS.map((c) => c === 'free' ? (b.free ? 1 : 0) : (c === 'reason' && !b.change ? '' : (b[c] === undefined || b[c] === null ? '' : b[c])))) }; return clean(o); };
+const unpack = (o) => { const s = { ...o }; const cols = o.books.cols; s.books = o.books.rows.map((r) => { const b = {}; cols.forEach((c, i) => { b[c] = r[i]; }); b.free = !!b.free; return b; }); return s; };
+let db = null, userCap = null, dbState = 'loading', runIndex = [], curTab = 0, canWrite = null, canAdmin = false, myId = null, delArm = null;
+const view = {}, loadedDocs = new Map(), savedAs = {}, names = new Map(); let msgSave = null, saving = false;
+const itersOf = (k) => runIndex.filter((x) => x.segment === k).sort((a, b) => b.iteration - a.iteration);
+const nextIter = (k) => (itersOf(k)[0] ? itersOf(k)[0].iteration : 0) + 1;
+const fDate = (iso) => { try { return new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch (e) { return iso || ''; } };
+const who = (id) => (id && names.get(id)) || '';
+const canSave = () => dbState === 'ready' && canWrite !== false;
+async function initDb() {
+  try { if (!(window.claude && window.claude.use)) throw new Error('no runtime'); db = await window.claude.use('db'); userCap = await window.claude.use('user'); } catch (e) { db = null; }
+  if (!db) { dbState = 'off'; render(); return; }
+  try { if (userCap) { canWrite = userCap.can ? userCap.can('data.write') : null; canAdmin = !!(userCap.canEdit && userCap.canEdit()); myId = userCap.id ? await userCap.id() : null; } } catch (e) { /* keep defaults */ }
+  const t = setTimeout(() => { if (dbState === 'loading') { dbState = 'slow'; render(); } }, 10000);
+  try { db.collection('runindex').onSnapshot((snap) => { clearTimeout(t); runIndex = snap.docs.map((d) => ({ id: d.id, ...d.data() })); dbState = 'ready'; fetchNames(); render(); }, () => { clearTimeout(t); dbState = 'off'; render(); }); } catch (e) { clearTimeout(t); dbState = 'off'; render(); }
+}
+function fetchNames() { if (!userCap || !userCap.profiles) return; const ids = [...new Set(runIndex.map((x) => x.savedBy).filter((x) => x && !names.has(x)))]; if (!ids.length) return; ids.forEach((i) => names.set(i, '')); userCap.profiles(ids).then((ps) => { for (const i of ids) names.set(i, (ps && ps[i] && ps[i].name) || ''); render(); }).catch(() => {}); }
+async function loadDoc(id) { if (loadedDocs.has(id)) return loadedDocs.get(id); const snap = await db.doc('runs/' + id).get(); if (!snap.exists) throw new Error('This iteration no longer exists.'); const s = unpack(snap.data().data); loadedDocs.set(id, s); return s; }
+async function saveSegments(keys, note) {
+  if (!canSave() || saving) return; saving = true; msgSave = { kind: '', text: 'Saving…' }; render(); const done = [];
+  try {
+    for (const k of keys) { const s = R.results[k]; if (!s || s.error || savedAs[k]) continue;
+      const q = await db.collection('runindex').where('segment', '==', k).get(); let n = q.docs.reduce((m, d) => Math.max(m, Number(d.data().iteration) || 0), 0) + 1; let id = k + '_i' + n;
+      for (let g = 0; g < 20; g++) { const ex = await db.doc('runs/' + id).get(); if (!ex.exists) break; n++; id = k + '_i' + n; }
+      const body = { segment: k, iteration: n, data: pack(s) };
+      if (JSON.stringify(body).length > 240000) throw new Error(s.label + ' is too large to save (' + Math.round(JSON.stringify(body).length / 1024) + ' KB).');
+      await db.doc('runs/' + id).set(body);
+      const m = R.meta; await db.doc('runindex/' + id).set(clean({ segment: k, label: s.label, iteration: n, savedAt: new Date().toISOString(), savedBy: myId, note: note || '', dbxFile: m.dbx_file, bookIndexFile: m.book_index_file, dbxRows: R.rows, runDate: m.run_date,
+        settings: { minImprove: m.min_improvement, minBooksPerCell: m.min_books_per_cell, verticalShare: m.vertical_share, freeTypes: m.free_keywords, ownedMayMove: m.owned_books_allowed_to_move }, settingsVersion: s.stamp.version, settingsHash: s.stamp.hash, bookIndexDiffs: s.bookIndexDiffs || 0,
+        totalBooks: s.totalBooks, freeCount: s.freeCount, worstBefore: s.worstBefore, worstAfterFree: s.worstAfterFree, worstAfterAll: s.worstAfterAll, recMoves: s.moves.filter((x) => x.kind.startsWith('Rec')).length, infMoves: s.moves.filter((x) => !x.kind.startsWith('Rec')).length }));
+      savedAs[k] = { id, n }; loadedDocs.set(id, s); done.push(s.label + ' iteration ' + n); }
+    msgSave = { kind: 'ok', text: done.length ? 'Saved: ' + done.join(', ') + '.' : 'Nothing new to save.' };
+  } catch (e) { msgSave = { kind: 'bad', text: 'Saving stopped: ' + ((e && e.message) || (e && e.code) || e) + (done.length ? ' Saved before the error: ' + done.join(', ') + '.' : '') }; }
+  saving = false; render();
+}
+async function deleteIter(x) { try { await db.doc('runindex/' + x.id).delete(); await db.doc('runs/' + x.id).delete(); loadedDocs.delete(x.id); if (view[x.segment] === x.id) delete view[x.segment]; msgSave = { kind: 'ok', text: x.label + ' iteration ' + x.iteration + ' deleted.' }; } catch (e) { msgSave = { kind: 'bad', text: 'Could not delete: ' + ((e && e.message) || e) }; } delArm = null; render(); }
+const csvC = (v) => { const s = v === null || v === undefined ? '' : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+const mappingCsv = (s) => ['segment,book,type,ae,free_or_owned,current_vertical,current_region,proposed_vertical,proposed_region,changed,change_kind,reason'].concat(s.books.map((b) => [s.label, b.book, b.type, b.ae, b.free ? 'Free' : 'AE in seat', b.curVertical, b.curRegion, b.propVertical, b.propRegion, b.change ? 'Yes' : 'No', b.change, b.reason].map(csvC).join(','))).join('\n') + '\n';
+const effSel = (k) => { const v = view[k]; const cur = R && R.results[k] && !R.results[k].error; if (v === 'current' && cur) return 'current'; if (v && v !== 'current' && runIndex.some((x) => x.id === v)) return v; if (cur) return 'current'; const l = itersOf(k)[0]; return l ? l.id : null; };
+const gapTxt = (w) => (w && w.cell) ? `${w.cell} ${fP(w.gap)}` : '';
+
+function savedTable() {
+  const wrap = el('div');
+  wrap.append(el('h2', { text: 'Saved iterations' }));
+  if (dbState === 'off') { wrap.append(el('p', { class: 'hint', text: 'Saving runs is not available in this view (open the page from claude.ai while signed in).' })); return wrap; }
+  if (dbState === 'loading' || dbState === 'slow') { wrap.append(el('p', { class: 'hint', text: dbState === 'slow' ? 'The saved runs cannot be reached yet.' : 'Loading saved runs…' })); return wrap; }
+  const rows = runIndex.slice().sort((a, b) => (a.label === b.label ? b.iteration - a.iteration : (a.label < b.label ? -1 : 1)));
+  if (!rows.length) { wrap.append(el('p', { class: 'hint', text: 'No saved runs yet. Run the analysis and use Save run to store each segment as its next iteration.' })); return wrap; }
+  wrap.append(el('p', { class: 'hint', style: 'margin:0 0 8px' }, 'Every saved run holds one iteration per segment: the next number is taken each time a segment is saved. Open one to see that segment exactly as it was saved.'));
+  wrap.append(tbl(['Segment', 'Iteration', 'Saved', 'By', 'Note', 'DBX file', 'Worst gap then', 'After free moves', 'Rec. moves', ''], rows.map((x) => el('tr', null, el('td', { text: x.label }), el('td', { class: 'n', text: x.iteration }), el('td', { text: fDate(x.savedAt) }), el('td', { text: who(x.savedBy) }), el('td', { class: 'wrapc', text: x.note || '' }), el('td', { class: 'wrapc', text: x.dbxFile || '' }), el('td', { text: gapTxt(x.worstBefore) }), el('td', { text: gapTxt(x.worstAfterFree) }), el('td', { class: 'n', text: x.recMoves }), el('td', null, el('button', { onclick: () => { view[x.segment] = x.id; const i = 1 + segList.findIndex((s) => s.key === x.segment); curTab = i; render(); } }, 'Open')))), { num: [1, 8], style: 'max-height:340px' }));
+  return wrap;
+}
+function overview() {
+  const wrap = el('div');
+  if (R) {
+    const rows = R.order.map((k) => { const s = R.results[k]; if (s.error) return el('tr', null, el('td', null, s.label), el('td', { colspan: 7, class: 'wrapc' }, el('span', { class: 'chip bad' }, 'Not run'), ' ' + s.error)); const rec = s.moves.filter((m) => m.kind.startsWith('Rec')).length, inf = s.moves.length - rec;
+      return el('tr', null, el('td', null, s.label + (savedAs[k] ? ' · saved as iteration ' + savedAs[k].n : '')), el('td', { class: 'n', text: s.totalBooks }), el('td', { class: 'n', text: s.freeCount }), el('td', { class: 'n', text: fK(s.segAvg) }), el('td', null, `${s.worstBefore.cell} ${fP(s.worstBefore.gap)}`), el('td', null, `${s.worstAfterFree.cell} ${fP(s.worstAfterFree.gap)}`), el('td', { class: 'n', text: rec }), el('td', { class: 'n', text: inf })); });
+    wrap.append(el('h2', { text: 'Current run' }), el('p', { class: 'hint', style: 'margin:0 0 10px' }, 'Worst cell gap is the cell whose average BEAR per book is furthest from the segment average. "After free moves" applies only the recommended moves of free books, within the geo neighbor and 50% vertical rules.'), tbl(['Segment', 'Books', 'Free books', 'Avg BEAR per book', 'Worst gap now', 'Worst gap after free moves', 'Recommended moves', 'Informational moves'], rows, { num: [1, 2, 3, 6, 7] }));
+  } else wrap.append(el('p', { class: 'hint', text: 'No run in this session yet. Add the files on the Intake tab and run the analysis, or open a saved iteration below.' }));
+  wrap.append(savedTable()); return wrap;
+}
+function iterBar(k, sel) {
+  const cur = R && R.results[k] && !R.results[k].error; const list = itersOf(k); const bar = el('div', { class: 'row', style: 'gap:10px;margin-bottom:12px;align-items:flex-end' });
+  const s = el('select', { id: 'it-' + k, 'aria-label': 'Iteration' }); if (cur) s.append(el('option', { value: 'current' }, 'Current run' + (savedAs[k] ? ' (saved as iteration ' + savedAs[k].n + ')' : ' (not saved)')));
+  for (const x of list) s.append(el('option', { value: x.id }, `Iteration ${x.iteration} · ${fDate(x.savedAt)}${x.note ? ' · ' + x.note : ''}`));
+  if (sel) s.value = sel; s.addEventListener('change', () => { view[k] = s.value; delArm = null; render(); });
+  bar.append(el('label', { for: 'it-' + k, style: 'flex:1;min-width:260px' }, 'Iteration', s));
+  if (sel === 'current' && !savedAs[k] && canSave()) bar.append(el('button', { class: 'primary', disabled: saving ? '' : null, onclick: () => saveSegments([k], ($('runNote') || {}).value || '') }, 'Save as iteration ' + nextIter(k)));
+  if (sel && sel !== 'current' && canAdmin) { const x = runIndex.find((r) => r.id === sel); if (x) bar.append(delArm === sel ? el('button', { onclick: () => deleteIter(x) }, 'Confirm delete') : el('button', { onclick: () => { delArm = sel; render(); } }, 'Delete iteration')); }
+  return bar;
+}
+function segTab(k) {
+  const box = el('div'); const sel = effSel(k); box.append(iterBar(k, sel)); const body = el('div'); box.append(body);
+  if (sel === 'current') body.append(segView(R.results[k]));
+  else if (sel) {
+    const x = runIndex.find((r) => r.id === sel); const info = el('div', { class: 'note', style: 'margin-bottom:12px' }, `Saved iteration ${x.iteration} · ${fDate(x.savedAt)}${who(x.savedBy) ? ' · by ' + who(x.savedBy) : ''} · ${x.dbxFile} · ${x.bookIndexFile}${x.note ? ' · ' + x.note : ''}. Settings used: smallest improvement ${(x.settings.minImprove * 100).toFixed(1)}%, at least ${x.settings.minBooksPerCell} books per cell, vertical share ${(x.settings.verticalShare * 100).toFixed(0)}%, free types ${(x.settings.freeTypes || []).join(', ') || 'none'}, AE-owned books allowed to move: ${(x.settings.ownedMayMove || []).join(', ') || 'none'}.`);
+    body.append(info);
+    const put = (s) => { body.append(el('div', { class: 'row', style: 'margin-bottom:12px' }, el('button', { onclick: () => save(`proposed_book_mapping_${k}_iteration_${x.iteration}.csv`, mappingCsv(s)) }, 'Download this iteration (.csv)')), segView(s)); };
+    if (loadedDocs.has(sel)) put(loadedDocs.get(sel)); else { const ld = el('p', { class: 'hint', text: 'Loading saved iteration…' }); body.append(ld); loadDoc(sel).then((s) => { if (!box.isConnected) return; ld.remove(); put(s); }).catch((e) => { ld.remove(); body.append(el('div', { class: 'note bad' }, 'This iteration could not be loaded: ' + ((e && e.message) || (e && e.code) || e))); }); }
+  } else body.append(el('p', { class: 'hint', text: 'No run for this segment yet. Run the analysis on the Intake tab, then save it to start iteration 1.' }));
+  return box;
+}
+function segView(s) {
+  if (s.error) return el('div', { class: 'note bad' }, s.label + ' was not run: ' + s.error);
+  const rec = s.moves.filter((m) => m.kind.startsWith('Rec')), inf = s.moves.filter((m) => !m.kind.startsWith('Rec'));
+  const wrap = el('div');
+  wrap.append(el('div', { class: 'row', style: 'gap:6px;margin-bottom:10px' }, el('span', { class: 'chip acc' }, 'Books containing ' + s.bookFilter + ' · ' + s.booksInIndex + ' in the Book Index'), el('span', { class: 'chip' }, 'FY28 segment: ' + s.fy28Segment.replace('|', ', ')), el('span', { class: 'chip' }, 'Country: ' + s.country), s.excludeBooks.length ? el('span', { class: 'chip' }, 'Excluded: ' + s.excludeBooks.join(', ')) : null, el('span', { class: 'chip' }, 'Settings ' + s.stamp.version + ' · ' + s.stamp.hash), el('span', { class: 'chip ' + (s.bookIndexDiffs ? 'warn' : 'ok') }, s.bookIndexDiffs ? `Book Index differs from bundled settings: ${s.bookIndexDiffs} changes (uploaded file used)` : 'Book Index matches bundled settings'), el('span', { class: 'chip' }, 'BEAR band ±' + (s.band * 100).toFixed(0) + '%')));
+  wrap.append(el('div', { class: 'kpis' }, kpi(s.totalBooks + '', 'books (' + s.freeCount + ' free)'), kpi(fK(s.segAvg), 'segment avg BEAR per book'), kpi(fP(s.worstBefore.gap), 'worst gap now: ' + s.worstBefore.cell), kpi(fP(s.worstAfterFree.gap), 'after free moves: ' + s.worstAfterFree.cell), kpi(fP(s.worstAfterAll.gap), 'after all moves: ' + s.worstAfterAll.cell), kpi(s.outsideBefore + ' → ' + s.outsideAfterFree, 'books outside band, now → after free moves')));
+  wrap.append(el('details', { style: 'margin-bottom:12px' }, el('summary', { text: 'Caveats' }), el('ul', { style: 'margin:8px 0 0;padding-left:20px' }, s.caveats.map((c) => el('li', { text: c })))));
+  if (s.uncoveredBefore) wrap.append(el('div', { class: 'note warn', style: 'margin-bottom:12px' }, `${s.uncoveredBefore} cell(s) have BEAR but no book mapped to them today.`));
+  wrap.append(el('h2', { text: 'Recommended moves (free books)' }));
+  const pc = (v) => (v === null || v === undefined || Number.isNaN(v)) ? '' : Math.round(v * 100) + '%';
+  const mvHead = (own) => ['Book', 'Type'].concat(own ? ['AE'] : []).concat(['From', 'To', s.vertical ? 'Vertical now (hier. / BEAR)' : null, s.vertical ? 'Target vertical (hier. / BEAR)' : null, 'Accounts already in target region', 'Hard-lock hier.', 'Worst gap before', 'Worst gap after']).filter((x) => x !== null);
+  const mvRow = (m, own) => { const b = s.books.find((x) => x.book === m.book); const c = [el('td', { class: 'mono', text: m.book }), el('td', { text: b.type })]; if (own) c.push(el('td', { text: b.ae })); c.push(el('td', null, `${m.fromLabel} (${fP(m.fromGap)} → ${fP(m.fromGapAfter)})`), el('td', null, `${m.toLabel} (${fP(m.toGap)} → ${fP(m.toGapAfter)})`)); if (s.vertical) c.push(el('td', { text: m.hierarchies ? pc(m.curVertCount) + ' / ' + pc(m.curVertBear) : 'empty book' }), el('td', { text: m.hierarchies ? pc(m.tgtVertCount) + ' / ' + pc(m.tgtVertBear) : 'empty book' })); c.push(el('td', { class: 'n', text: m.hierarchies ? pc(m.acctsInTargetRegion) : 'no accounts' }), el('td', { class: 'n', text: m.hardLocks }), el('td', { class: 'n', text: fP(m.worstBefore, 1).replace('+', '') }), el('td', { class: 'n', text: fP(m.worstAfter, 1).replace('+', '') })); return el('tr', null, c); };
+  wrap.append(rec.length ? tbl(mvHead(false), rec.map((m) => mvRow(m, false)), { style: 'max-height:300px' }) : el('p', { class: 'hint', text: s.freeCount ? 'No free-book move passes the rules and improves the balance by the minimum.' : 'This segment has no free books (New or Overcarve with no FY27 hierarchies).' }));
+  wrap.append(el('h2', { text: 'Informational moves (AE-owned books allowed to move)' }));
+  wrap.append(inf.length ? tbl(mvHead(true), inf.map((m) => mvRow(m, true)), { style: 'max-height:260px' }) : el('p', { class: 'hint', text: 'No AE-owned book is allowed to move, or none improves the balance by the minimum.' }));
+  wrap.append(el('h2', { text: 'Cells: current vs after free moves' }));
+  wrap.append(tbl(['Cell', 'Books now', 'BEAR supply', 'Avg per book now', 'Gap now', 'Books after', 'Avg after', 'Gap after'], s.cells.slice().sort((a, b) => Math.abs(b.gapBefore || 0) - Math.abs(a.gapBefore || 0)).map((c) => el('tr', null, el('td', { text: c.label }), el('td', { class: 'n', text: c.booksBefore }), el('td', { class: 'n', text: fK(c.supply) }), el('td', { class: 'n', text: fK(c.avgBefore) }), el('td', null, gapBar(c.gapBefore, s.band)), el('td', { class: 'n', text: c.booksAfter }), el('td', { class: 'n', text: fK(c.avgAfter) }), el('td', null, gapBar(c.gapAfter, s.band)))), { num: [1, 2, 3, 5, 6] }));
+  wrap.append(el('h2', { text: 'Books: current vs proposed mapping' }));
+  const body = el('tbody'); const q = el('input', { type: 'text', id: 'bq', placeholder: 'Search books', 'aria-label': 'Search books' }); const ch = el('input', { type: 'checkbox', id: 'bc' }); const draw = () => { clear(body); const t = q.value.toLowerCase(); for (const b of s.books) { if (ch.checked && !b.change) continue; if (t && !(b.book + ' ' + b.ae).toLowerCase().includes(t)) continue; const cur = s.vertical ? b.curVertical + ' | ' + b.curRegion : b.curRegion, pr = s.vertical ? b.propVertical + ' | ' + b.propRegion : b.propRegion; body.append(el('tr', { class: b.change ? 'chg' : '' }, el('td', { class: 'mono', text: b.book }), el('td', { text: b.type }), el('td', { text: b.ae }), el('td', { text: b.free ? 'Free' : 'AE in seat' }), el('td', { text: cur }), el('td', { text: pr }), el('td', { text: b.change }))); } };
+  q.addEventListener('input', draw); ch.addEventListener('change', draw); draw();
+  wrap.append(el('div', { class: 'tools' }, el('label', null, 'Search', q), el('label', { for: 'bc', style: 'flex-direction:row;align-items:center;gap:6px;color:var(--fg)' }, ch, 'Changed books only')));
+  wrap.append(el('div', { class: 'tscroll' }, el('table', null, el('thead', null, el('tr', null, ['Book', 'Type', 'AE', 'Free or owned', 'Current', 'Proposed', 'Change'].map((h) => el('th', null, h)))), body)));
+  return wrap;
+}
+function render() {
+  const r = clear($('res')); const hasSaved = runIndex.length > 0; const show0 = !!(R || hasSaved); $('nores').hidden = show0; r.hidden = !show0; if (!show0) return;
+  const head = el('div', { class: 'row', style: 'justify-content:space-between;align-items:flex-start' });
+  if (R) { const m = R.meta; head.append(el('div', null, el('h2', { text: 'Current vs proposed mapping' }), el('p', { class: 'hint', style: 'margin:0' }, `${m.dbx_file} · ${R.rows.toLocaleString('en-US')} DBX rows · ${m.book_index_file} · ${m.run_date}`)), el('div', { class: 'row' }, el('button', { class: 'primary', onclick: () => save('proposed_book_mapping.csv', R.files['proposed_book_mapping.csv']) }, 'Download proposed mapping (.csv)'), el('button', { onclick: () => save('proposed_moves.csv', R.files['proposed_moves.csv']) }, 'Download moves (.csv)'), el('button', { onclick: () => save('book_map_analysis.zip', zip(R.files)) }, 'Download all files (.zip)'))); }
+  else head.append(el('div', null, el('h2', { text: 'Current vs proposed mapping' }), el('p', { class: 'hint', style: 'margin:0' }, 'Showing saved iterations.')));
+  r.append(head);
+  if (R) {
+    const pend = R.order.filter((k) => R.results[k] && !R.results[k].error && !savedAs[k]);
+    if (dbState !== 'off') { const bar = el('div', { class: 'row', style: 'gap:10px;margin:12px 0;align-items:flex-end' });
+      if (pend.length && canSave()) bar.append(el('label', { for: 'runNote', style: 'flex:1;min-width:240px' }, 'Note for this run (optional)', el('input', { type: 'text', id: 'runNote', maxlength: '200', placeholder: 'For example: before FY28 mapping review', value: ($('runNote') || {}).value || '' })), el('button', { class: 'primary', disabled: saving ? '' : null, onclick: () => saveSegments(pend, $('runNote').value.trim()) }, 'Save run (' + pend.length + ' segment' + (pend.length === 1 ? '' : 's') + ', next iteration each)'));
+      else if (!pend.length) bar.append(el('span', { class: 'chip ok' }, 'This run is saved'));
+      else if (dbState === 'ready') bar.append(el('span', { class: 'chip warn' }, 'Your access level cannot save runs'));
+      else bar.append(el('span', { class: 'hint' }, 'Connecting to saved runs…'));
+      r.append(bar); }
+    else r.append(el('p', { class: 'hint', style: 'margin:8px 0' }, 'Saving runs is not available in this view.'));
+  }
+  if (msgSave) r.append(el('div', { class: 'note ' + msgSave.kind, role: 'status', style: 'margin-bottom:10px' }, msgSave.text));
+  r.append(el('p', { class: 'hint', style: 'margin:8px 0 12px' }, 'The bundled segment settings and the Book Index change slightly over time. Each output carries the settings version; compare it before comparing runs. These are suggestions for the Book Index only; they do not change any locks or accounts.'));
+  const tabs = el('div', { class: 'tabs', role: 'tablist' }), pane = el('div'); r.append(tabs, pane);
+  const defs = [['All segments', overview], ...segList.map((sg) => [sg.label, () => segTab(sg.key)])];
+  if (curTab >= defs.length) curTab = 0;
+  const show = (i) => { curTab = i; [...tabs.children].forEach((b, j) => b.setAttribute('aria-selected', String(i === j))); clear(pane).append(defs[i][1]()); };
+  defs.forEach((d, i) => tabs.append(el('button', { role: 'tab', 'aria-selected': 'false', onclick: () => show(i) }, d[0]))); show(curTab);
+}
+boot().then(() => { const o = worker.onmessage; worker.onmessage = (ev) => { o(ev); if (ev.data.type === 'info') render(); }; initDb(); }).catch((e) => fail('The calculation engine could not load: ' + e.message));
+})();
+</script>
