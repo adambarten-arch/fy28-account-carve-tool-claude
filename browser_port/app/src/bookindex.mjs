@@ -4,7 +4,7 @@ const VERTICALS = ['Transportation', 'Construction', 'Field Services'];
 const REGIONS = ['West', 'TOLA', 'Midwest', 'Northeast', 'Southeast'];
 const REQUIRED = { region: 'FY28 Assigned Region (proposed)', segment: 'Book Segment', country: 'Book Country', book: 'Account Book Name', type: 'Type', vertical: 'Account Book Industry Archetype', chg_vert: 'Change: Vertical', chg_region: 'Change: Region', post: 'Post Change: Vert&Geo' };
 const REQUIRED_V2 = { region: 'FY28 Assigned Region', segment: 'Book Segment', country: 'Book Country', book: 'Account Book Name', type: 'FY28 Type', vertical: 'FY28 Account Book Industry Archetype', post: 'FY28 Vert&Geo' };
-const OPTIONAL_V2 = ['FY28 AE: Full Name', 'Notes'];
+const OPTIONAL_V2 = ['FY28 AE: Full Name', 'Notes', 'FY28 Manager', 'FY28 Director'];
 const SEGMENT_ALIAS = { MM: 'Mid-Market', COR: 'Core' };
 const IGNORED_COLUMNS = ['User Is Active', 'User SF ID', 'User Employee ID', 'User Role (Current)'];
 const _n = (s) => (s || '').replace(/\n/g, ' ').replace(/\s+/g, ' ').trim();

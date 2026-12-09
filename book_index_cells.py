@@ -18,7 +18,7 @@ def _n(s): return re.sub(r"\s+", " ", (s or "").replace("\n", " ")).strip()
 # Detected by the header 'FY28 Type'. Header names are compared case-insensitively ('Fy28 Vert&Geo').
 REQUIRED_V2 = {"region": "FY28 Assigned Region", "segment": "Book Segment", "country": "Book Country", "book": "Account Book Name", "type": "FY28 Type",
                "vertical": "FY28 Account Book Industry Archetype", "post": "FY28 Vert&Geo"}
-OPTIONAL_V2 = ("FY28 AE: Full Name", "Notes")
+OPTIONAL_V2 = ("FY28 AE: Full Name", "Notes", "FY28 Manager", "FY28 Director")
 SEGMENT_ALIAS = {"MM": "Mid-Market", "COR": "Core"}   # Nov 12: the Book Index writes Core as COR
 # Nov 12: the 12Nov Book Index added four AE-user columns. They are named here and ignored (not used by the carve). Any other unlisted column still stops the check.
 IGNORED_COLUMNS = ("User Is Active", "User SF ID", "User Employee ID", "User Role (Current)")
