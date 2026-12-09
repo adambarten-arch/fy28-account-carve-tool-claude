@@ -93,7 +93,7 @@ tr.detail td{white-space:normal;background:var(--surface-2)}
     <table class="fdt"><thead><tr><th>Field</th><th>Value</th><th>Details</th></tr></thead><tbody>
       <tr><th scope="row">Segment</th><td><select id="seg" aria-label="Segment"></select></td><td class="hint">The segment you are carving. <span id="seg-hint"></span></td></tr>
       <tr><th scope="row">Iteration</th><td><select id="past" aria-label="Iteration: start a new run or open a saved run"></select><div class="row" style="margin-top:6px"><button id="past-del" type="button" hidden>Delete this saved run</button><span class="hint" id="past-status"></span></div></td><td class="hint">New run starts an iteration. Pick a saved run to open and compare it. <span id="usage"></span></td></tr>
-      <tr><th scope="row">Run name</th><td><input id="iter" type="text" value="run1" autocomplete="off" spellcheck="false" maxlength="30" aria-label="Run name"></td><td class="hint">New name every iteration: run2, run3 and so on. Default is run1.</td></tr>
+      <tr><th scope="row">Run name</th><td><input id="iter" type="text" value="run1" autocomplete="off" spellcheck="false" maxlength="30" aria-label="Run name"><div class="hint" id="iter-prev" style="margin-top:6px"></div></td><td class="hint">Fills in the next number for this segment (run2, run3 and so on); you can overtype it. The saved name adds the segment and the run time: segment_run_date_time.</td></tr>
       <tr><th scope="row">FY28 segment</th><td id="v-fy"></td><td class="hint">Accounts must have this FY28 segment to be in the carve.</td></tr>
       <tr><th scope="row">Country</th><td id="v-co"></td><td class="hint">Billing country test for this segment.</td></tr>
       <tr><th scope="row">Geo/Vert</th><td id="v-gv"></td><td class="hint" id="v-gvd"></td></tr>
@@ -173,6 +173,13 @@ const fPct = (v, d = 0) => { const x = num(v); return Number.isNaN(x) ? '' : (x 
 const fSgn = (v) => { const x = num(v); return Number.isNaN(x) ? '' : (x > 0 ? '+' : '') + (x * 100).toFixed(0) + '%'; };
 const fBytes = (n) => n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : n > 1e3 ? Math.round(n / 1e3) + ' KB' : n + ' B';
 
+let iterDirty = false; let runStamp = ''; let openedId = '';
+const p2 = (n) => String(n).padStart(2, '0');
+const stampOf = (d) => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + '_' + p2(d.getHours()) + p2(d.getMinutes());
+const mkLabel = (seg, iter, stamp) => seg + '_' + iter + '_' + stamp;
+const runLabel = (r) => r.label || mkLabel(r.segment, r.name, stampOf(new Date(r.when || Date.now())));
+function drawIterPrev() { const e = $('iter-prev'); if (!e) return; const s = curSeg(); const n = ($('iter').value.trim() || 'run1').replace(/[^A-Za-z0-9_-]/g, '-'); e.textContent = s ? 'Will save as ' + mkLabel(s.key, n, stampOf(new Date())) : ''; }
+function nextRunName() { let mx = 0; for (const r of pastRuns) { const mt = /^run(\d+)$/i.exec(String(r.name || '')); if (mt) mx = Math.max(mx, +mt[1]); } return 'run' + (mx + 1); }
 let segments = []; let worker = null; let dbxFile = null; let biFile = null; let running = false; let last = null;
 
 // ---------- worker ----------
@@ -293,19 +300,22 @@ async function refreshUsage() {
   try { const r = await assetsH.list(); const u = r.usage || {}; const parts = []; if (u.bytes !== undefined) parts.push('Storage used: ' + fBytes(u.bytes) + (u.maxBytes ? ' of ' + fBytes(u.maxBytes) : '')); if (u.files !== undefined) parts.push(u.files + (u.maxFiles ? ' of ' + u.maxFiles : '') + ' saved files'); box.textContent = parts.join(' · '); box.style.color = u.maxBytes && u.bytes / u.maxBytes > 0.8 ? 'var(--warn)' : ''; } catch (e) { box.textContent = ''; }
 }
 function pastStatus(s) { $('past-status').textContent = s || ''; }
-function pastLabel(r) { return r.name + ' · ' + String(r.run_date || '').slice(0, 10) + ' · ' + (r.books !== undefined ? r.books + ' books, ' + r.hard + ' hard, ' + r.soft + ' soft · ' : '') + 'settings ' + (r.settings_version || '?'); }
+function pastLabel(r) { return runLabel(r); }
 function drawPast() {
   const keep = $('past').value; const sel = clear($('past')); const list = pastRuns.slice().sort((a, b) => String(b.when).localeCompare(String(a.when)));
   sel.append(el('option', { value: '' }, '+ New run'));
   for (const r of list) sel.append(el('option', { value: r.id }, pastLabel(r)));
   if (keep && list.some((r) => r.id === keep)) sel.value = keep; $('past-del').hidden = !(sel.value && isOwner);
+  if (!iterDirty && $('iter')) $('iter').value = nextRunName(); drawIterPrev();
   if (!dbh) pastStatus('Saved runs are not available in this view.');
 }
 function subscribePast() {
+  iterDirty = false;
   if (pastUnsub) { try { pastUnsub(); } catch (e) { /* ignore */ } pastUnsub = null; } pastRuns = []; const s = curSeg(); drawPast(); if (!dbh || !s) return;
   const key = s.key; try { pastUnsub = dbh.collection('runs').where('segment', '==', key).onSnapshot((snap) => { pastRuns = snap.docs.map((d) => ({ ...d.data(), id: d.id })); drawPast(); }, () => { pastStatus('Could not read saved runs.'); }); } catch (e) { pastStatus('Could not read saved runs.'); }
 }
 async function openPast(id) {
+  openedId = id;
   const r = pastRuns.find((x) => x.id === id); if (!r || !worker) return; pastStatus('Opening…');
   try {
     const resp = await fetch('/_blob/' + r.asset_id); if (!resp.ok) throw new Error('The saved file could not be fetched (' + resp.status + ').');
@@ -328,7 +338,7 @@ async function autoSave(m) {
     const blob = await zipDeflate(m.files); let up; let encoding = 'zip';
     try { up = await assetsH.upload(blob, { type: 'application/zip' }); } catch (e) { if (e && (e.code === 'unsupported_type' || e.code === 'invalid_request')) { const b = b64FromBytes(new Uint8Array(await blob.arrayBuffer())); up = await assetsH.upload(new Blob([b], { type: 'text/plain' })); encoding = 'b64'; } else throw e; }
     let by = ''; try { by = usr && usr.me ? ((await usr.me()).id || '') : ''; } catch (e) { /* no id */ }
-    await dbh.collection('runs').add({ segment: f.segment, segment_label: f.segment_label, name: f.iteration, run_date: f.run_date, settings_version: f.settings_version, settings_hash: f.settings_hash, mapping_file: f.book_index_file, dbx_file: f.dbx_file, changes: f.overrides || [], books, hard, soft, locks: t.locks.rows.length, asset_id: up.id, bytes: up.sizeBytes, encoding, by, when: new Date().toISOString() });
+    await dbh.collection('runs').add({ segment: f.segment, segment_label: f.segment_label, name: f.iteration, label: m.label, run_date: f.run_date, settings_version: f.settings_version, settings_hash: f.settings_hash, mapping_file: f.book_index_file, dbx_file: f.dbx_file, changes: f.overrides || [], books, hard, soft, locks: t.locks.rows.length, asset_id: up.id, bytes: up.sizeBytes, encoding, by, when: new Date().toISOString() });
     say('Saved to the shared list of past runs (' + fBytes(up.sizeBytes) + ').'); refreshUsage();
   } catch (e) { const full = e && (e.code === 'quota_or_state' || e.code === 'resource_exhausted' || e.code === 'quota_exceeded' || e.code === 'too_large'); say((full ? 'Storage is full, so this run was not saved. Delete older saved runs to make room. ' : 'Could not save this run: ' + (e && e.message ? e.message : 'unknown error') + '. ') + 'Download the zip to keep it.'); refreshUsage(); }
 }
@@ -338,6 +348,8 @@ async function autoSave(m) {
 const SOP_URL = 'https://docs.google.com/document/d/11h_gIphQsFv_98M2UoUQTejYWiIP1s3rYwvvSXE60ig/edit';
 const GUIDE_UPDATED = '2026-11-24';
 const RELEASES = [
+  ['2026-11-25 (run name preview)', 'The Iteration list shows only the run name. A line under Run name previews the full saved name.'],
+  ['2026-11-25 (run names)', 'Run name fills in the next number for the segment from its saved runs. Saved runs, the Results title and Run details show the full name segment_runN_date_time (time the run started, your local time). Downloaded file names are unchanged. Earlier saved runs use the time they were saved.'],
   ['2026-11-24 (run details fields)', 'Run details now also show retained target, ranking, customer rule, whether new books and incoming accounts count toward the target, Quebec exception, books in the Book Index and new (empty) books.'],
   ['2026-11-24 (books without locks)', 'Results: a note under the summary numbers lists any book with no account locks in the lock CSV (for example new empty books, which Fullcast fills from moves out of other books).'],
   ['2026-11-24 (run details)', 'Run details: one table of every intake field (run, segment, files, book details, settings, notes) with its value and whether it is the default or changed for the run; the file list is collapsed under it; the Book Mapping difference note is a banner above.'],
@@ -459,18 +471,19 @@ function showProgress(p) {
 }
 async function start(allow) {
   let tol; try { tol = readTolerances(); } catch (e) { setMsg('bad', e.message); return; }
-  const iter = ($('iter').value.trim() || 'run1').replace(/[^A-Za-z0-9_-]/g, '-'); const d = new Date(); const today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const iter = ($('iter').value.trim() || 'run1').replace(/[^A-Za-z0-9_-]/g, '-'); const d = new Date(); runStamp = stampOf(d); const today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   $('past').value = ''; $('past-del').hidden = true; running = true; refresh(); setMsg('', ''); last = null; $('results').hidden = true; $('res-title').hidden = true; $('progress').hidden = false; $('pbar').style.width = '0%'; $('pmsg').textContent = 'Starting'; if (!allow) { clear($('gate')); $('gate').hidden = true; }
   const bookIndexText = await biFile.text();
   worker.postMessage({ cmd: 'run', dbx: dbxFile, opts: { segKey: $('seg').value, bookIndexText, bookIndexName: biFile.name, tolerances: tol, hardLockColumn: $('hl').value, iteration: iter, today, notes: $('notes').value.trim(), allowDifferentBookIndex: !!allow, filters: readFilters() } });
 }
+$('iter').addEventListener('input', () => { iterDirty = true; drawIterPrev(); });
 $('run').addEventListener('click', () => start(accepted));
 
 function onResult(m) {
   running = false; $('progress').hidden = true; if (!chk && (dbxFile || biFile)) runCheck(); else refresh();
   if (m.status === 'stop') { setMsg('bad', m.reason + ' Nothing was run.'); showGate(m.check, true); return; }
   if (m.status === 'gate') { setMsg('warn', 'The Book Mapping: Detail you uploaded differs from the settings bundled in this page. Nothing has run. Review the changes below.'); showGate(m.check, false); return; }
-  clear($('gate')); $('gate').hidden = true; setMsg('ok', m.loaded ? 'Opened run ' + m.meta.iteration + '.' : 'Run complete.'); last = m; renderResults(m); if (!m.loaded) autoSave(m);
+  clear($('gate')); $('gate').hidden = true; setMsg('ok', m.loaded ? 'Opened run ' + m.meta.iteration + '.' : 'Run complete.'); if (m.loaded) { const pr = pastRuns.find((x) => x.id === openedId); m.label = pr ? runLabel(pr) : mkLabel(m.meta.segment, m.meta.iteration, String(m.meta.run_date || '').replace(/-/g, '-')); } else m.label = mkLabel(m.meta.segment, m.meta.iteration, runStamp); last = m; renderResults(m); if (!m.loaded) autoSave(m);
 }
 
 function listBlock(title, items, fmt, countText) { if (!items || !items.length) return null; return el('div', null, el('h2', { text: title + ' (' + (countText || items.length) + ')' }), el('div', { class: 'tscroll', style: 'max-height:220px' }, el('table', null, el('tbody', null, items.map((x) => el('tr', null, fmt(x))))))); }
@@ -570,7 +583,7 @@ function runInfo(m) {
   const G = (t) => ({ group: t }); const yn = (v) => (v === undefined || v === null ? '' : v ? 'Yes' : 'No');
   const ixB = colIdx(m.tables.books); const newBooks = m.tables.books.rows.filter((r) => r[ixB.new_book] === 'Yes').length;
   const rows = [
-    G('Run'), ['Segment', f.segment_label, ''], ['Run name', f.iteration, ''], ['Run date', f.run_date, ''], ['Settings version', f.settings_version + (f.settings_hash ? ' · ' + f.settings_hash : ''), 'Compare before comparing runs'], ['Rules version', f.rules_version, ''],
+    G('Run'), ['Segment', f.segment_label, ''], ['Run name', (m.label || f.iteration), ''], ['Run date', f.run_date, ''], ['Settings version', f.settings_version + (f.settings_hash ? ' · ' + f.settings_hash : ''), 'Compare before comparing runs'], ['Rules version', f.rules_version, ''],
     G('Segment'), ['FY28 segment', P.fy28_segment || D.fy28_segment || '', ''], ['Country', P.country || D.country || '', ''],
     G('Files'), ['DBX file', f.dbx_file + ' (' + fBytes(f.dbx_bytes) + ', ' + (f.dbx_rows || 0).toLocaleString('en-US') + ' rows)', ''], ['Book Mapping: Detail file', f.book_index_file, ''], ['Book Mapping: Detail used', f.book_index_used, ''],
     G('Default Book Details'), ['Book filter (pattern)', lst(P.book_filter), chg(/book filter/.test(ov), D.book_filter)], ['Quebec book token', lst(P.quebec_book_token), chg(/Quebec token/.test(ov), lst(D.quebec_book_token))], ['Quebec books (names)', lst(P.quebec_books), chg(/Quebec books/.test(ov), lst(D.quebec_books))], ['Excluded books (names)', lst(f.exclude_books), chg(/excluded books/.test(ov), 'bundled list')],
@@ -650,7 +663,7 @@ function movementView(m) {
 function renderResults(m) {
   showView('run'); const R = clear($('results')); R.hidden = false; const f = m.meta; const c = f.book_index_check;
   const T0 = clear($('res-title')); T0.hidden = false;
-  T0.append(el('h2', { id: 'h-res', class: 'ttl' }, 'Locking Design Review \u00b7 ' + f.segment_label + ' \u00b7 ' + f.iteration),
+  T0.append(el('h2', { id: 'h-res', class: 'ttl' }, 'Locking Design Review \u00b7 ' + f.segment_label + ' \u00b7 ' + (m.label || f.iteration)),
     el('div', { class: 'row', style: 'gap:6px' }, el('span', { class: 'chip ' + (c.result === 'match' ? 'ok' : 'warn') }, c.result === 'imported' ? 'Imported Python run' : c.result === 'match' ? 'Book Mapping: Detail matches settings' : 'Book Mapping: Detail differs from settings'), el('span', { class: 'chip' }, 'Settings ' + f.settings_version + (f.settings_hash ? ' \u00b7 ' + f.settings_hash : '')), f.run_date ? el('span', { class: 'chip' }, f.run_date) : null),
     el('p', { class: 'hint', style: 'margin:10px 0 0' }, 'Upload the lock CSV to the FY28 Master Carve plan in Fullcast and run the rules, following the SOP. Nothing on this page pushes to Fullcast.'));
   R.append(el('div', { class: 'row' }, el('button', { class: 'primary', onclick: () => save(m.lockName, m.files[m.lockName]) }, 'Download lock CSV'), el('button', { onclick: () => save(f.segment + '_' + f.iteration + '_carve_run.zip', zip(m.files)) }, 'Download all files (.zip)')));
